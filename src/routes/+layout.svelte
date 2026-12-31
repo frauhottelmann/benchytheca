@@ -27,6 +27,7 @@
 
 <footer>
 	<LanguagePicker locale={data.locale} chosen={data.chosenLocale} />
+	<p><a href="/licenses" data-sveltekit-reload>{t.licenses}</a></p>
 </footer>
 
 <style>
@@ -43,7 +44,16 @@
 		padding: 2rem 1rem 1rem;
 	}
 
-	a {
+	footer p {
+		margin: 1rem 0 0;
+		text-align: center;
+	}
+
+	footer a {
+		color: var(--muted);
+	}
+
+	header a {
 		color: inherit;
 		font-size: 1.125rem;
 		font-weight: 700;

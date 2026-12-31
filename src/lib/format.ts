@@ -21,3 +21,9 @@ export function formatAgo(seconds: number, locale: Locale): string {
 	if (seconds < 86400) return format.format(-Math.round(seconds / 3600), 'hour');
 	return format.format(-Math.round(seconds / 86400), 'day');
 }
+
+/** Millimetres along X, Y and Z */
+export function formatDimensions(dimensions: number[], locale: Locale): string {
+	const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+	return `${dimensions.map((value) => format.format(value)).join(' × ')} mm`;
+}

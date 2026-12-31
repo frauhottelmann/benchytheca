@@ -3,6 +3,7 @@ import { access } from 'node:fs/promises';
 import { desc, lt } from 'drizzle-orm';
 import type { Db } from '../db/index.ts';
 import { scans } from '../db/schema.ts';
+import { removeUnusedPreviews, takeEmbeddedPreviews } from './previews.ts';
 import { ScanError, scanLibrary } from './scan.ts';
 
 const KEPT_SCANS = 50;
@@ -29,6 +30,7 @@ export class Scanner {
 	constructor(
 		private readonly db: Db,
 		private readonly root: string,
+		private readonly dataDir: string,
 		private readonly intervalMinutes: number
 	) {}
 
@@ -94,6 +96,7 @@ export class Scanner {
 				unsettled: result.unsettled
 			});
 			console.log('Scan finished:', JSON.stringify(result));
+			await this.updatePreviews(signal);
 		} catch (error) {
 			// The database may be closed by now
 			if (signal.aborted) return;
@@ -103,6 +106,16 @@ export class Scanner {
 				finishedAt: new Date(),
 				error: error instanceof ScanError ? error.code : 'unexpected'
 			});
+		}
+	}
+
+	private async updatePreviews(signal: AbortSignal): Promise<void> {
+		const { db, root: modelsDir, dataDir } = this;
+		try {
+			await takeEmbeddedPreviews({ db, modelsDir, dataDir }, { signal });
+			if (!signal.aborted) await removeUnusedPreviews({ db, dataDir });
+		} catch (error) {
+			if (!signal.aborted) console.error('Updating the previews failed:', error);
 		}
 	}
 

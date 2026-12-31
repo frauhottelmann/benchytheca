@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
 	index,
 	integer,
+	real,
 	sqliteTable,
 	text,
 	uniqueIndex,
@@ -55,6 +56,20 @@ export const models = sqliteTable(
 		index('models_checksum_idx').on(table.checksum)
 	]
 );
+
+/**
+ * What is known about the content of files. Copies share it, a moved file keeps it, and a changed
+ * file starts anew. The preview image itself is in the data folder, see previews.ts.
+ */
+export const contents = sqliteTable('contents', {
+	checksum: text('checksum').primaryKey(),
+	/** Millimetres along X, Y and Z. Null until a browser has opened the file. */
+	width: real('width'),
+	depth: real('depth'),
+	height: real('height'),
+	/** Null when there is no preview yet */
+	preview: text('preview', { enum: ['png', 'jpeg', 'webp'] })
+});
 
 export const scans = sqliteTable('scans', {
 	id: integer('id').primaryKey(),

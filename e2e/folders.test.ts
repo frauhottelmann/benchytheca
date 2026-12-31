@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Download, type Page } from '@playwright/test';
-import { login, modelsDir } from './helpers.ts';
+import { expect, test, type Download } from '@playwright/test';
+import { login, modelsDir, scan } from './helpers.ts';
 
 let folder: string;
 
@@ -19,14 +19,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterEach(() => rm(join(modelsDir, folder), { recursive: true }));
-
-/** Waits until the page shows the result of a scan that started after this call */
-async function scan(page: Page) {
-	await expect(async () => {
-		await page.getByRole('button', { name: 'Jetzt einlesen' }).click({ timeout: 1000 });
-	}).toPass();
-	await expect(page.getByText('Zuletzt eingelesen')).toBeVisible({ timeout: 20_000 });
-}
 
 /** WebKit on Linux saves spaces as underscores, although the header contains spaces */
 function expectName(download: Download, name: string) {

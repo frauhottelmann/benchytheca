@@ -121,10 +121,21 @@ The checksum is only recalculated when the size or modification time differs.
 
 ### Preview images
 
-1. The preview image embedded in the 3MF file, if there is one
+1. The preview image embedded in the 3MF file, if there is one. The server takes it over
+   while scanning.
 2. Otherwise the browser generates the image when the model is first opened and stores it
    on the server
-3. A "Generate missing previews" button works through the rest in the open browser
+3. A "Generate missing previews" button works through the rest in the open browser, except
+   for files above 100 MB
+
+Dimensions and preview images belong to the content of a file, identified by its checksum.
+Copies share them, moved files keep them, and changed files get new ones.
+
+### 3D view
+
+- All formats are read in a web worker with parsers that need little more memory than the
+  triangles themselves. Colors and textures in 3MF files are not shown.
+- Files above 100 MB are only loaded on request.
 
 ### STEP files
 
@@ -134,7 +145,8 @@ The checksum is only recalculated when the size or modification time differs.
 - The conversion runs in a web worker so that the interface stays responsive.
 - The library (about 7 MB with gzip, 4.5 MB with Brotli according to the project) is only
   loaded when a STEP file is opened, and is served by the app itself.
-- Dimensions and preview image are created in the browser after the conversion.
+- Dimensions and preview image are created in the browser after the conversion, as for the
+  other formats.
 - It requires Chrome or Edge 114, Firefox 121 or Safari 17.2, or later. In older browsers
   only the STEP view is missing.
 - If a file cannot be converted, it can still be found and downloaded.
@@ -157,8 +169,9 @@ The checksum is only recalculated when the size or modification time differs.
 ## Data model
 
 - `folders`: relative path, parent folder
-- `models`: folder, relative path, format, size, modification time, checksum, dimensions,
-  preview image, title, notes, source, license, missing since, timestamps
+- `models`: folder, relative path, format, size, modification time, checksum, title, notes,
+  source, license, missing since, timestamps
+- `contents`: checksum, dimensions, preview image
 - `tags`, `model_tags`
 - `scans`: start, end, result, errors
 
@@ -186,7 +199,7 @@ The checksum is only recalculated when the size or modification time differs.
 - **`occt-wasm` depends on one person** and often releases new major versions. Pin the
   version and wrap it behind our own interface so that switching stays possible.
 - **License:** the OpenCascade part is under LGPL-2.1 with an exception. Ship the license
-  texts and the source notice.
+  texts and the source notice (done, the app shows them under "Licenses").
 - **Write permissions in the mounted folder:** check at startup and with every scan, and
   report clearly in the log.
 - **First scan of large collections:** run in the background with a progress display.

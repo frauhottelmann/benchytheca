@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Locale } from '#lib/i18n.ts';
 import { nameOf, parentOf, withAncestors } from '#lib/paths.ts';
 import type { Db } from '../db/index.ts';
-import { folders, models } from '../db/schema.ts';
+import { contents, folders, models } from '../db/schema.ts';
 
 export interface TreeNode {
 	path: string;
@@ -17,6 +17,8 @@ export interface ModelEntry {
 	format: string;
 	size: number;
 	missing: boolean;
+	/** Address of the preview image, if there is one */
+	preview: string | null;
 	/** Other places with the same content */
 	copies: string[];
 }
@@ -45,17 +47,23 @@ export function viewFolder(db: Db, path: string, locale: Locale): FolderView | u
 	for (const { path } of visible) nodes.get(parentOf(path))!.children.push(nodes.get(path)!);
 	for (const { children } of nodes.values()) children.sort(byName);
 
-	const rows = db.select().from(models).where(eq(models.folderId, folder.id)).all();
+	const rows = db
+		.select()
+		.from(models)
+		.leftJoin(contents, eq(contents.checksum, models.checksum))
+		.where(eq(models.folderId, folder.id))
+		.all();
 	return {
 		tree: nodes.get('')!.children,
 		subfolders: nodes.get(path)!.children,
 		models: rows
-			.map((model) => ({
+			.map(({ models: model, contents }) => ({
 				id: model.id,
 				name: nameOf(model.path),
 				format: model.format,
 				size: model.size,
 				missing: model.missingSince !== null,
+				preview: contents?.preview ? `/previews/${model.checksum}` : null,
 				copies: model.missingSince ? [] : findCopies(db, model.checksum, model.path)
 			}))
 			.sort(byName)

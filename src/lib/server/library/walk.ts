@@ -2,8 +2,7 @@ import { constants } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { lstat, open, readdir, realpath, unlink, type FileHandle } from 'node:fs/promises';
 import { extname, join, sep } from 'node:path';
-
-export type ModelFormat = 'stl' | '3mf' | 'step';
+import type { ModelFormat } from '#lib/formats.ts';
 
 const FORMATS: Record<string, ModelFormat> = {
 	'.stl': 'stl',

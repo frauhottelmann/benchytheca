@@ -20,7 +20,7 @@ beforeEach(() => {
 	dir = mkdtempSync(join(tmpdir(), 'benchytheca-'));
 	root = join(dir, 'models');
 	db = openDb(join(dir, 'data'));
-	scanner = new Scanner(db, root, 0);
+	scanner = new Scanner(db, root, join(dir, 'data'), 0);
 });
 
 afterEach(() => {

@@ -3,6 +3,7 @@ import { folderHref } from '#lib/paths.ts';
 import { app } from '#lib/server/app.ts';
 import { AddError, createFolder } from '#lib/server/library/add.ts';
 import { viewFolder, type FolderView } from '#lib/server/library/browse.ts';
+import { pendingPreviews } from '#lib/server/library/previews.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const EMPTY: FolderView = { tree: [], subfolders: [], models: [] };
@@ -18,6 +19,7 @@ export const load: PageServerLoad = ({ params, locals }) => {
 		path: params.path,
 		...view,
 		writable,
+		previewsMissing: pendingPreviews(db).length,
 		scan: {
 			running,
 			progress,

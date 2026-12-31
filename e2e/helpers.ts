@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export const password = process.env.E2E_PASSWORD ?? 'e2e-passwort';
 
@@ -8,4 +8,12 @@ export const modelsDir = process.env.E2E_MODELS_DIR ?? 'test-data/models';
 export async function login(page: Page, value = password) {
 	await page.getByLabel('Passwort').fill(value);
 	await page.getByRole('button', { name: 'Anmelden' }).click();
+}
+
+/** Waits until the page shows the result of a scan that started after this call */
+export async function scan(page: Page) {
+	await expect(async () => {
+		await page.getByRole('button', { name: 'Jetzt einlesen' }).click({ timeout: 1000 });
+	}).toPass();
+	await expect(page.getByText('Zuletzt eingelesen')).toBeVisible({ timeout: 20_000 });
 }

@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import Breadcrumbs from '#lib/Breadcrumbs.svelte';
 	import FolderTree from '#lib/FolderTree.svelte';
 	import { formatSize } from '#lib/format.ts';
 	import { messages } from '#lib/i18n.ts';
-	import { folderHref, nameOf, parentOf, withAncestors, zipHref } from '#lib/paths.ts';
+	import MissingPreviews from '#lib/MissingPreviews.svelte';
+	import { folderHref, nameOf, parentOf, zipHref } from '#lib/paths.ts';
 	import ScanStatus from '#lib/ScanStatus.svelte';
 	import Upload from '#lib/Upload.svelte';
 	import type { PageProps } from './$types';
@@ -27,13 +29,7 @@
 		<ScanStatus locale={data.locale} scan={data.scan} />
 
 		{#if data.path}
-			<nav class="breadcrumbs" aria-label="Breadcrumb">
-				<ol>
-					{#each withAncestors(parentOf(data.path)) as path (path)}
-						<li><a href={folderHref(path)}>{nameOf(path) || t.models}</a></li>
-					{/each}
-				</ol>
-			</nav>
+			<Breadcrumbs locale={data.locale} folder={parentOf(data.path)} />
 		{/if}
 
 		<div class="heading">
@@ -74,10 +70,13 @@
 			</ul>
 		{/if}
 
+		<MissingPreviews locale={data.locale} count={data.previewsMissing} />
+
 		{#if data.models.length}
 			<table>
 				<thead>
 					<tr>
+						<th scope="col"><span class="visually-hidden">{t.preview}</span></th>
 						<th scope="col">{t.name}</th>
 						<th scope="col">{t.format}</th>
 						<th scope="col" class="number">{t.size}</th>
@@ -87,8 +86,13 @@
 				<tbody>
 					{#each data.models as model (model.id)}
 						<tr class={{ missing: model.missing }}>
+							<td class="preview">
+								{#if model.preview}
+									<img src={model.preview} alt="" loading="lazy" width="64" height="64" />
+								{/if}
+							</td>
 							<td class="name">
-								{model.name}
+								<a href="/models/{model.id}">{model.name}</a>
 								{#if model.copies.length}
 									<small>
 										{t.alsoIn}
@@ -158,7 +162,6 @@
 	}
 
 	h1,
-	ol,
 	.subfolders,
 	.empty {
 		margin: 0;
@@ -174,21 +177,6 @@
 		align-items: baseline;
 		justify-content: space-between;
 		gap: 0.25rem 1rem;
-	}
-
-	ol {
-		display: flex;
-		flex-wrap: wrap;
-		padding: 0;
-		list-style: none;
-	}
-
-	ol li::after {
-		content: '/';
-		/* Not read out, where alternative text is supported */
-		content: '/' / '';
-		margin: 0 0.5rem;
-		color: var(--muted);
 	}
 
 	summary {
@@ -243,6 +231,15 @@
 	.number {
 		text-align: right;
 		white-space: nowrap;
+	}
+
+	.preview {
+		width: 5rem;
+	}
+
+	.preview img {
+		display: block;
+		object-fit: contain;
 	}
 
 	.name {

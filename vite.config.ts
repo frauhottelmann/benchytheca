@@ -21,6 +21,8 @@ export default defineConfig({
 			}
 		})
 	],
+	// The parsers are loaded on demand, which needs modules
+	worker: { format: 'es' },
 	test: {
 		include: ['src/**/*.test.ts']
 	}

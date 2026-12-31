@@ -165,7 +165,7 @@ test('refuses uploads outside the model folder and without a session', async ({
 	});
 	expect(response.status()).toBe(303);
 	const origin = { Origin: new URL(baseURL!).origin };
-	const form = { password: 'x'.repeat(600_000) };
+	const form = { password: 'x'.repeat(1_100_000) };
 	const login = await anonymous.post('/login', { form, headers: origin, maxRedirects: 0 });
 	expect(login.status()).toBe(413);
 	await anonymous.dispose();

@@ -68,6 +68,36 @@ const de = {
 		signedOut: 'Du bist nicht mehr angemeldet. Bitte lade die Seite neu.',
 		unexpected: 'Etwas ist schiefgelaufen. Details stehen im Log.'
 	},
+	dimensions: 'Maße (B × T × H)',
+	unknownYet: 'Noch nicht bekannt',
+	missingModel: (folder: string) => `Diese Datei fehlt. Zuletzt war sie hier: ${folder}`,
+	viewerLabel: (name: string) =>
+		`3D-Ansicht von ${name}. Pfeiltasten drehen, Plus und Minus ändern die Größe.`,
+	viewerNeedsScript: 'Für die 3D-Ansicht muss JavaScript eingeschaltet sein.',
+	open3d: '3D-Ansicht laden',
+	resetView: 'Ansicht zurücksetzen',
+	loadingModel: 'Modell wird geladen …',
+	convertingModel: 'Modell wird umgewandelt …',
+	largeFile: (size: string) => `Diese Datei ist groß (${size}). Das Laden kann dauern.`,
+	viewerErrors: {
+		damaged: 'Diese Datei lässt sich nicht anzeigen. Du kannst sie trotzdem herunterladen.',
+		connection: 'Das Modell konnte nicht geladen werden.',
+		signedOut: 'Du bist nicht mehr angemeldet. Bitte lade die Seite neu.',
+		stepUnsupported: 'Dieser Browser ist zu alt, um STEP-Dateien anzuzeigen.',
+		noWebGl: 'Dieser Browser kann hier keine 3D-Grafik anzeigen.'
+	},
+	preview: 'Vorschau',
+	previewsMissing: (n: number) =>
+		n === 1
+			? 'Ein Modell hat noch kein Vorschaubild.'
+			: `${n} Modelle haben noch kein Vorschaubild.`,
+	previewsGenerate: 'Vorschaubilder erzeugen',
+	previewsProgress: (done: number, total: number) => `Vorschaubilder: ${done} von ${total}`,
+	previewsFailed: (n: number) =>
+		n === 1 ? 'Eine Datei ließ sich nicht anzeigen.' : `${n} Dateien ließen sich nicht anzeigen.`,
+	previewsStopped: 'Das Erzeugen wurde unterbrochen.',
+	stop: 'Anhalten',
+	licenses: 'Lizenzen',
 	notFound: 'Diese Seite gibt es nicht.',
 	somethingWrong: 'Etwas ist schiefgelaufen.',
 	backToStart: 'Zur Übersicht'
@@ -144,6 +174,33 @@ const en: Messages = {
 		signedOut: 'You are no longer signed in. Please reload the page.',
 		unexpected: 'Something went wrong. See the log for details.'
 	},
+	dimensions: 'Dimensions (W × D × H)',
+	unknownYet: 'Not known yet',
+	missingModel: (folder) => `This file is missing. It was last seen here: ${folder}`,
+	viewerLabel: (name) => `3D view of ${name}. Arrow keys turn it, plus and minus zoom.`,
+	viewerNeedsScript: 'The 3D view requires JavaScript.',
+	open3d: 'Load 3D view',
+	resetView: 'Reset view',
+	loadingModel: 'Loading model …',
+	convertingModel: 'Converting model …',
+	largeFile: (size) => `This file is large (${size}). Loading it may take a while.`,
+	viewerErrors: {
+		damaged: 'This file cannot be displayed. You can still download it.',
+		connection: 'The model could not be loaded.',
+		signedOut: 'You are no longer signed in. Please reload the page.',
+		stepUnsupported: 'This browser is too old to display STEP files.',
+		noWebGl: 'This browser cannot display 3D graphics here.'
+	},
+	preview: 'Preview',
+	previewsMissing: (n) =>
+		n === 1 ? 'One model has no preview image yet.' : `${n} models have no preview image yet.`,
+	previewsGenerate: 'Generate previews',
+	previewsProgress: (done, total) => `Preview images: ${done} of ${total}`,
+	previewsFailed: (n) =>
+		n === 1 ? 'One file could not be displayed.' : `${n} files could not be displayed.`,
+	previewsStopped: 'Generating was interrupted.',
+	stop: 'Stop',
+	licenses: 'Licenses',
 	notFound: 'This page does not exist.',
 	somethingWrong: 'Something went wrong.',
 	backToStart: 'Back to the start'

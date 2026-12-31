@@ -2,7 +2,7 @@
 
 A self-hosted library for 3D printing models. The planned features and steps are described in [PLAN.md](PLAN.md).
 
-**Status:** steps 1 to 3. The app scans your model folder, shows its structure, and lets you download files and folders, upload models and create folders. The 3D view and search follow.
+**Status:** steps 1 to 4. The app scans your model folder, shows its structure, and lets you download files and folders, upload models and create folders. It shows models in 3D with their dimensions and creates preview images. Search and tags follow.
 
 The interface is available in English and German. It follows the browser language unless you pick one in the app, and it follows the light or dark setting of your system.
 
@@ -52,6 +52,13 @@ The app keeps its database in the Docker volume `data`.
 - Unfinished uploads are named `.benchytheca-upload-…`. The app removes them itself, after a crash with the first scan after a day.
 - If the app cannot write to the model folder, it hides uploads and new folders and says why in the log (`docker compose logs`). To turn both off on purpose, add `:ro` after `/models` in `compose.yaml`.
 
+### 3D view and preview images
+
+- STL, 3MF and STEP files are displayed in the browser. STEP requires Chrome or Edge 114, Firefox 121, Safari 17.2, or later, and loads about 5 to 7 MB once for the conversion.
+- Preview images come from the 3MF file if it contains one. Otherwise the browser creates them, either when you open a model or for all models with "Generate previews". They are kept in the data folder.
+- Files above 100 MB are only loaded when you ask for it.
+- Colors in 3MF files are not shown.
+
 ### Behind a reverse proxy
 
 You can use any proxy. Set `ORIGIN` to the public address, for example `https://models.example.com`. Many proxies limit the size of uploads on their own, nginx for example to 1 MB (`client_max_body_size`).
@@ -79,5 +86,7 @@ npm run dev
 | `npm test`            | Unit tests                                                      |
 | `npm run test:e2e`    | Browser tests in Chromium, Firefox and WebKit                   |
 | `npm run db:generate` | Create a migration after changing `src/lib/server/db/schema.ts` |
+
+The app sends its licenses page at `/licenses`. It includes the notice and license texts for Open CASCADE Technology, which displays STEP files and is covered by the LGPL 2.1 with an exception.
 
 Run `npx playwright install` once before the browser tests. They create their own model files in `test-data/models`.

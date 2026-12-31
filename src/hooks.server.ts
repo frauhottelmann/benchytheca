@@ -6,12 +6,12 @@ import { app, startApp, stopApp } from '#lib/server/app.ts';
 import { SESSION_COOKIE } from '#lib/server/auth.ts';
 import { ConfigError, readConfig } from '#lib/server/config.ts';
 
-/** Far more than any form of the app needs. Uploads have their own limit. */
-const MAX_FORM_BYTES = 512 * 1024;
+/** Far more than any form or preview image of the app needs. Uploads have their own limit. */
+const MAX_BODY_BYTES = 1024 * 1024;
 
 const UPLOAD_ROUTE = '/upload/[...path]';
 
-const PUBLIC_ROUTES = new Set(['/login', '/healthz', '/language']);
+const PUBLIC_ROUTES = new Set(['/login', '/healthz', '/language', '/licenses']);
 
 export const init: ServerInit = () => {
 	try {
@@ -40,7 +40,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		// Node makes sure that the body is not longer than announced
 		const length = event.request.headers.get('content-length');
 		if (length === null) error(411);
-		if (Number(length) > MAX_FORM_BYTES) error(413);
+		if (Number(length) > MAX_BODY_BYTES) error(413);
 	}
 
 	const response = await resolve(event, {

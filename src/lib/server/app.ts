@@ -10,6 +10,7 @@ interface Services {
 	loginLimiter: LoginLimiter;
 	scanner: Scanner;
 	modelsDir: string;
+	dataDir: string;
 	maxUploadSize: number;
 }
 
@@ -19,13 +20,14 @@ let services: Services | undefined;
 export function startApp(config: Config): void {
 	stopApp();
 	const db = openDb(config.dataDir);
-	const scanner = new Scanner(db, config.modelsDir, config.scanInterval);
+	const scanner = new Scanner(db, config.modelsDir, config.dataDir, config.scanInterval);
 	services = {
 		db,
 		auth: new Auth(db, config.password),
 		loginLimiter: new LoginLimiter(),
 		scanner,
 		modelsDir: config.modelsDir,
+		dataDir: config.dataDir,
 		maxUploadSize: config.maxUploadSize
 	};
 	scanner.request();

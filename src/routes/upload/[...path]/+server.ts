@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { AddErrorCode } from '#lib/i18n.ts';
 import { app } from '#lib/server/app.ts';
 import { AddError, checkUpload, storeUpload } from '#lib/server/library/add.ts';
+import { takeEmbeddedPreviews } from '#lib/server/library/previews.ts';
 import type { RequestHandler } from './$types';
 
 const STATUS: Partial<Record<AddErrorCode, number>> = {
@@ -38,6 +39,7 @@ export const PUT: RequestHandler = async ({ params, request, url }) => {
 		const body = request.body ?? new Blob().stream();
 		const keepCopy = url.searchParams.has('copy');
 		const path = await storeUpload(app(), params.path, body, { size, keepCopy });
+		await takeEmbeddedPreviews(app(), { path });
 		return json({ path }, { status: 201 });
 	} catch (error) {
 		return refuse(error);
