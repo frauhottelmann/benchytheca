@@ -1,10 +1,18 @@
+<script lang="ts">
+	import { messages } from '#lib/i18n.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const t = $derived(messages[data.locale]);
+</script>
+
 <svelte:head>
 	<title>Benchytheca</title>
 </svelte:head>
 
 <main>
-	<h1>Modelle</h1>
-	<p>Die App läuft. Das Einlesen des Modellordners folgt im nächsten Schritt.</p>
+	<h1>{t.models}</h1>
+	<p>{t.scanningNotReady}</p>
 </main>
 
 <style>

@@ -1,10 +1,12 @@
 <script lang="ts">
 	import '../app.css';
 	import { enhance } from '$app/forms';
+	import { messages } from '#lib/i18n.ts';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+	const t = $derived(messages[data.locale]);
 </script>
 
 <svelte:head>
@@ -15,7 +17,7 @@
 	<header>
 		<a href="/">Benchytheca</a>
 		<form method="POST" action="/logout" {@attach enhance()}>
-			<button>Abmelden</button>
+			<button>{t.signOut}</button>
 		</form>
 	</header>
 {/if}

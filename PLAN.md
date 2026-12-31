@@ -20,6 +20,10 @@ Unterordnern ein, zeigt die Ordnerstruktur, macht alles durchsuchbar und bietet 
   Playwright.
 - **Webstandards statt Chrome:** Die App funktioniert gleichwertig in allen modernen
   Browsern, siehe unten.
+- **Sprachen:** Deutsch und Englisch, automatisch nach der Browsersprache. Bei allen
+  anderen Sprachen erscheint Englisch.
+- **Automatischer Dark Mode:** Die App folgt der hellen oder dunklen Einstellung des
+  Systems.
 - **Betrieb:** Docker ist der vorgesehene Weg, siehe unten.
 - **Login:** ein Passwort per Umgebungsvariable.
 - **Reverse Proxy und HTTPS gehören nicht zur App.** Das entscheidet jeder, der sie
@@ -58,6 +62,18 @@ Compose-Beispiel mit Caddy oder nginx, fertiges Image zum Herunterladen.
   einem davon zählt wie ein Fehler in allen.
 - WebKit in Playwright ist nicht ganz Safari. Vor einer Veröffentlichung wird die
   3D-Ansicht zusätzlich in echtem Safari geprüft, auch auf dem iPhone.
+
+## Sprachen und Dark Mode
+
+- Alle Texte der Oberfläche liegen in `src/lib/i18n.ts`. Fehlt eine Übersetzung,
+  schlägt die Typprüfung fehl.
+- Der Server wählt die Sprache über `Accept-Language`, das funktioniert auch ohne
+  JavaScript. Titel, Notizen und Tags werden nicht übersetzt.
+- Hell und Dunkel werden über `prefers-color-scheme` gesteuert. Wechselt das System,
+  wechselt die App ohne Neuladen.
+- Text erreicht in beiden Modi den Kontrast nach WCAG AA.
+- Die 3D-Ansicht folgt dem Modus ebenfalls. Selbst erzeugte Vorschaubilder haben einen
+  durchsichtigen Hintergrund und passen so zu beiden.
 
 ## Betrieb mit Docker
 

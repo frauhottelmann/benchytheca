@@ -12,13 +12,13 @@ export const actions: Actions = {
 		const { auth, loginLimiter } = app();
 		const address = getClientAddress();
 		if (loginLimiter.isBlocked(address)) {
-			return fail(429, { message: 'Zu viele Fehlversuche. Bitte warte eine Viertelstunde.' });
+			return fail(429, { error: 'tooManyAttempts' as const });
 		}
 
 		const password = (await request.formData()).get('password');
 		if (typeof password !== 'string' || !auth.checkPassword(password)) {
 			loginLimiter.recordFailure(address);
-			return fail(400, { message: 'Das Passwort stimmt nicht.' });
+			return fail(400, { error: 'wrongPassword' as const });
 		}
 
 		loginLimiter.reset(address);

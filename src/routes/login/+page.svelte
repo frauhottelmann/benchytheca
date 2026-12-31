@@ -1,30 +1,32 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { messages } from '#lib/i18n.ts';
 	import type { PageProps } from './$types';
 
-	let { form }: PageProps = $props();
+	let { data, form }: PageProps = $props();
+	const t = $derived(messages[data.locale]);
 </script>
 
 <svelte:head>
-	<title>Anmelden · Benchytheca</title>
+	<title>{t.signIn} · Benchytheca</title>
 </svelte:head>
 
 <main>
 	<h1>Benchytheca</h1>
 	<form method="POST" {@attach enhance()}>
-		<label for="password">Passwort</label>
+		<label for="password">{t.password}</label>
 		<input
 			id="password"
 			name="password"
 			type="password"
 			autocomplete="current-password"
 			required
-			aria-describedby={form?.message ? 'login-error' : undefined}
+			aria-describedby={form?.error ? 'login-error' : undefined}
 		/>
-		{#if form?.message}
-			<p id="login-error" role="alert">{form.message}</p>
+		{#if form?.error}
+			<p id="login-error" role="alert">{t[form.error]}</p>
 		{/if}
-		<button class="primary">Anmelden</button>
+		<button class="primary">{t.signIn}</button>
 	</form>
 </main>
 
