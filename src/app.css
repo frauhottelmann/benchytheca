@@ -38,18 +38,27 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
 	font: inherit;
 	min-height: 2.75rem;
 	border-radius: 0.375rem;
 }
 
-input {
+input,
+select,
+textarea {
 	width: 100%;
 	padding: 0 0.75rem;
 	border: 1px solid var(--border);
 	background: var(--surface);
 	color: inherit;
+}
+
+textarea {
+	padding: 0.5rem 0.75rem;
+	resize: vertical;
 }
 
 button {

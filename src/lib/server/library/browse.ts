@@ -1,4 +1,5 @@
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql, type SQL } from 'drizzle-orm';
+import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import type { Locale } from '#lib/i18n.ts';
 import { nameOf, parentOf, withAncestors } from '#lib/paths.ts';
 import type { Db } from '../db/index.ts';
@@ -13,7 +14,10 @@ export interface TreeNode {
 
 export interface ModelEntry {
 	id: number;
+	/** File name */
 	name: string;
+	/** The file name unless a title was given */
+	title: string;
 	format: string;
 	size: number;
 	missing: boolean;
@@ -60,13 +64,14 @@ export function viewFolder(db: Db, path: string, locale: Locale): FolderView | u
 			.map(({ models: model, contents }) => ({
 				id: model.id,
 				name: nameOf(model.path),
+				title: model.title ?? nameOf(model.path),
 				format: model.format,
 				size: model.size,
 				missing: model.missingSince !== null,
 				preview: contents?.preview ? `/previews/${model.checksum}` : null,
 				copies: model.missingSince ? [] : findCopies(db, model.checksum, model.path)
 			}))
-			.sort(byName)
+			.sort((a, b) => collator.compare(a.title, b.title))
 	};
 }
 
@@ -86,18 +91,19 @@ export function folderExists(db: Db, path: string): boolean {
 	return db.select().from(folders).where(eq(folders.path, path)).get() !== undefined;
 }
 
+/** Condition for paths in the folder and its subfolders */
+export function isBelow(path: SQLiteColumn, folder: string): SQL | undefined {
+	if (!folder) return undefined;
+	const prefix = `${folder}/`;
+	return sql`substr(${path}, 1, length(${prefix})) = ${prefix}`;
+}
+
 /** All models in the folder and its subfolders that are not missing */
 export function modelPathsBelow(db: Db, folder: string): string[] {
-	const prefix = folder ? `${folder}/` : '';
 	return db
 		.select({ path: models.path })
 		.from(models)
-		.where(
-			and(
-				isNull(models.missingSince),
-				sql`substr(${models.path}, 1, length(${prefix})) = ${prefix}`
-			)
-		)
+		.where(and(isNull(models.missingSince), isBelow(models.path, folder)))
 		.orderBy(models.path)
 		.all()
 		.map(({ path }) => path);

@@ -2,6 +2,7 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 import { nameOf, parentOf, withAncestors } from '#lib/paths.ts';
 import type { Db } from '../db/index.ts';
 import { folders, models } from '../db/schema.ts';
+import { indexModel } from './search-index.ts';
 import { formatOf, type FileStats } from './walk.ts';
 
 /** Records the folder and everything above it. Returns its id. */
@@ -50,10 +51,12 @@ export function storeModel(
 			candidates.findLast((model) => nameOf(model.path) === nameOf(path)) ?? candidates.at(-1);
 		if (moved) {
 			tx.update(models).set(values).where(eq(models.id, moved.id)).run();
+			indexModel(db, moved.id);
 			return 'moved';
 		}
 
-		tx.insert(models).values(values).run();
+		const { id } = tx.insert(models).values(values).returning().get();
+		indexModel(db, id);
 		return 'added';
 	});
 }

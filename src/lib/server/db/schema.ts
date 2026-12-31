@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
 	index,
 	integer,
+	primaryKey,
 	real,
 	sqliteTable,
 	text,
@@ -45,6 +46,12 @@ export const models = sqliteTable(
 		mtime: integer('mtime').notNull(),
 		/** SHA-256 of the content */
 		checksum: text('checksum').notNull(),
+		/** Null as long as the file name serves as the title */
+		title: text('title'),
+		notes: text('notes').notNull().default(''),
+		/** Web address the model comes from, or empty */
+		source: text('source').notNull().default(''),
+		license: text('license').notNull().default(''),
 		missingSince: integer('missing_since', { mode: 'timestamp_ms' }),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' })
 			.notNull()
@@ -54,6 +61,33 @@ export const models = sqliteTable(
 		uniqueIndex('models_path_unique').on(table.path),
 		index('models_folder_idx').on(table.folderId),
 		index('models_checksum_idx').on(table.checksum)
+	]
+);
+
+export const tags = sqliteTable(
+	'tags',
+	{
+		id: integer('id').primaryKey(),
+		name: text('name').notNull(),
+		/** The name in lower case, so that spelling variants are the same tag */
+		key: text('key').notNull()
+	},
+	(table) => [uniqueIndex('tags_key_unique').on(table.key)]
+);
+
+export const modelTags = sqliteTable(
+	'model_tags',
+	{
+		modelId: integer('model_id')
+			.notNull()
+			.references(() => models.id, { onDelete: 'cascade' }),
+		tagId: integer('tag_id')
+			.notNull()
+			.references(() => tags.id, { onDelete: 'cascade' })
+	},
+	(table) => [
+		primaryKey({ columns: [table.modelId, table.tagId] }),
+		index('model_tags_tag_idx').on(table.tagId)
 	]
 );
 

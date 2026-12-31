@@ -2,7 +2,7 @@
 
 A self-hosted library for 3D printing models. The planned features and steps are described in [PLAN.md](PLAN.md).
 
-**Status:** steps 1 to 4. The app scans your model folder, shows its structure, and lets you download files and folders, upload models and create folders. It shows models in 3D with their dimensions and creates preview images. Search and tags follow.
+**Status:** steps 1 to 5. The app scans your model folder, shows its structure, and lets you download files and folders, upload models and create folders. It shows models in 3D with their dimensions and creates preview images. You can add titles, tags, notes, sources and licenses, and search and filter by them.
 
 The interface is available in English and German. It follows the browser language unless you pick one in the app, and it follows the light or dark setting of your system.
 
@@ -51,6 +51,11 @@ The app keeps its database in the Docker volume `data`.
 - If a file with the same content is already in the library, the app shows where it is. You can still save another copy.
 - Unfinished uploads are named `.benchytheca-upload-…`. The app removes them itself, after a crash with the first scan after a day.
 - If the app cannot write to the model folder, it hides uploads and new folders and says why in the log (`docker compose logs`). To turn both off on purpose, add `:ro` after `/models` in `compose.yaml`.
+
+### Searching and organizing
+
+- "All models" shows a gallery that can be searched, sorted and filtered by folder, tags and format. The search also finds parts of words, in titles, file and folder names, tags, notes and sources.
+- Titles, tags, notes, sources and licenses are kept in the database. Your files are not changed, and moved or renamed files keep them.
 
 ### 3D view and preview images
 

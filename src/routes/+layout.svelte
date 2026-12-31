@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import { messages } from '#lib/i18n.ts';
 	import favicon from '#lib/assets/favicon.svg';
 	import LanguagePicker from '#lib/LanguagePicker.svelte';
@@ -8,6 +9,9 @@
 
 	let { data, children }: LayoutProps = $props();
 	const t = $derived(messages[data.locale]);
+	const section = $derived(page.route.id?.split('/')[1]);
+	/** Lets the search offer the folder that is being looked at */
+	const folder = $derived(section === 'folders' ? page.params.path : undefined);
 </script>
 
 <svelte:head>
@@ -16,8 +20,21 @@
 
 {#if data.authenticated}
 	<header>
-		<a href="/">Benchytheca</a>
-		<form method="POST" action="/logout" {@attach enhance()}>
+		<a class="brand" href="/">Benchytheca</a>
+		<nav aria-label={t.mainMenu}>
+			<a href="/folders" aria-current={section === 'folders' ? 'page' : undefined}>{t.folders}</a>
+			<a href="/search" aria-current={section === 'search' ? 'page' : undefined}>{t.allModels}</a>
+		</nav>
+		{#if section !== 'search'}
+			<search>
+				<form action="/search">
+					<input type="search" name="q" aria-label={t.searchTerm} placeholder={t.search} required />
+					{#if folder}<input type="hidden" name="from" value={folder} />{/if}
+					<button class="visually-hidden" tabindex="-1">{t.search}</button>
+				</form>
+			</search>
+		{/if}
+		<form class="logout" method="POST" action="/logout" {@attach enhance()}>
 			<button>{t.signOut}</button>
 		</form>
 	</header>
@@ -34,7 +51,8 @@
 	header {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.5rem 1rem;
 		padding: 0.5rem 1rem;
 		border-bottom: 1px solid var(--border);
 		background: var(--surface);
@@ -55,8 +73,30 @@
 
 	header a {
 		color: inherit;
+		text-decoration: none;
+	}
+
+	.brand {
 		font-size: 1.125rem;
 		font-weight: 700;
-		text-decoration: none;
+	}
+
+	nav {
+		display: flex;
+		gap: 1rem;
+	}
+
+	nav a[aria-current] {
+		color: var(--accent);
+		font-weight: 600;
+	}
+
+	search {
+		flex: 1 1 10rem;
+		max-width: 24rem;
+	}
+
+	.logout {
+		margin-left: auto;
 	}
 </style>

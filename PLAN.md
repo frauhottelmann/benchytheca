@@ -166,6 +166,19 @@ Copies share them, moved files keep them, and changed files get new ones.
   drive is probably not mounted.
 - Creating folders works without JavaScript, uploading requires it.
 
+## Finding
+
+- Search and gallery are one page, `/search`. The query is kept in the address, so results
+  can be bookmarked and work without JavaScript.
+- The search covers title, path, tags, notes and source. It uses an FTS5 index of trigrams,
+  which also finds parts of words: "halter" finds "Kabelhalter". Words with fewer than three
+  characters are compared one by one.
+- Several words and several tags all have to match. Folders are found by their own name.
+- Missing models are left out.
+- Without a title of its own, a model shows its file name. Metadata belongs to the file, not
+  to its content, so copies have their own.
+- Tags do not distinguish upper and lower case. A tag that no model uses any more is removed.
+
 ## Data model
 
 - `folders`: relative path, parent folder

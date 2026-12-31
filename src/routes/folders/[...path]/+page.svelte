@@ -6,6 +6,7 @@
 	import { messages } from '#lib/i18n.ts';
 	import MissingPreviews from '#lib/MissingPreviews.svelte';
 	import { folderHref, nameOf, parentOf, zipHref } from '#lib/paths.ts';
+	import { searchHref } from '#lib/search.ts';
 	import ScanStatus from '#lib/ScanStatus.svelte';
 	import Upload from '#lib/Upload.svelte';
 	import type { PageProps } from './$types';
@@ -35,7 +36,10 @@
 		<div class="heading">
 			<h1>{title}</h1>
 			{#if data.models.length || data.subfolders.length}
-				<a href={zipHref(data.path)} download>{t.downloadFolder}</a>
+				<span class="links">
+					<a href={searchHref({ folder: data.path })}>{t.asGallery}</a>
+					<a href={zipHref(data.path)} download>{t.downloadFolder}</a>
+				</span>
 			{/if}
 		</div>
 
@@ -92,7 +96,10 @@
 								{/if}
 							</td>
 							<td class="name">
-								<a href="/models/{model.id}">{model.name}</a>
+								<a href="/models/{model.id}">{model.title}</a>
+								{#if model.title !== model.name}
+									<small>{model.name}</small>
+								{/if}
 								{#if model.copies.length}
 									<small>
 										{t.alsoIn}
@@ -193,6 +200,12 @@
 	details p {
 		margin: 0.5rem 0 0;
 		color: var(--danger);
+	}
+
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
 	}
 
 	.subfolders {

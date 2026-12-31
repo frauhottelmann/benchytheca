@@ -1,6 +1,7 @@
 import { Auth } from './auth.ts';
 import type { Config } from './config.ts';
 import { openDb, type Db } from './db/index.ts';
+import { completeIndex } from './library/search-index.ts';
 import { Scanner } from './library/scanner.ts';
 import { LoginLimiter } from './login-limiter.ts';
 
@@ -20,6 +21,7 @@ let services: Services | undefined;
 export function startApp(config: Config): void {
 	stopApp();
 	const db = openDb(config.dataDir);
+	completeIndex(db);
 	const scanner = new Scanner(db, config.modelsDir, config.dataDir, config.scanInterval);
 	services = {
 		db,
