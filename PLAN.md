@@ -12,10 +12,10 @@ mit 3D-Ansicht im Browser.
   Titel, Notizen, Tags und Vorschaubilder liegen getrennt im Datenordner der App.
 - **Technik:** TypeScript mit SvelteKit, SQLite über Drizzle, Volltextsuche mit
   FTS5, three.js für 3D, Tests mit Vitest und Playwright.
-- **Betrieb:** ein Docker-Container mit zwei Volumes: `/models` (nur lesend) und
-  `/data` (Datenbank und Vorschaubilder).
-- **Login:** ein Passwort per Umgebungsvariable. Für Zugriff von außen zusätzlich
-  VPN oder Reverse Proxy mit HTTPS.
+- **Betrieb:** Docker ist der vorgesehene Weg, siehe unten.
+- **Login:** ein Passwort per Umgebungsvariable.
+- **Reverse Proxy und HTTPS gehören nicht zur App.** Das entscheidet jeder, der sie
+  betreibt, selbst.
 
 ## Funktionen der ersten Version
 
@@ -27,9 +27,23 @@ mit 3D-Ansicht im Browser.
 - Anzeige von Duplikaten und fehlenden Dateien
 
 **Später:** Upload über die App, Modelle manuell zusammenfassen, Druckhistorie,
-Sammlungen, „Im Slicer öffnen“, STEP-Dateien.
+Sammlungen, „Im Slicer öffnen“, STEP-Dateien, Compose-Beispiel mit Caddy oder
+nginx, fertiges Image zum Herunterladen.
 
 **Nicht geplant:** mehrere Nutzer, Teilen, eigenes Slicing.
+
+## Betrieb mit Docker
+
+- Ein Container, ein HTTP-Port, keine weiteren Dienste
+- Zwei Volumes: `/models` (nur lesend) und `/data` (Datenbank und Vorschaubilder)
+- Konfiguration nur über Umgebungsvariablen: Passwort, öffentliche Adresse,
+  Abstand der Läufe
+- Läuft ohne root, mit einstellbarer Benutzer- und Gruppen-ID für die Volumes
+- Datenbank-Migrationen laufen beim Start automatisch
+- Healthcheck und Logs auf stdout
+- Eine einfache `compose.yaml` ohne Proxy liegt im Repo
+- Funktioniert direkt über HTTP im Heimnetz und hinter einem beliebigen Reverse
+  Proxy. Cookies und Formularschutz richten sich nach der öffentlichen Adresse.
 
 ## Einlesen des Ordners
 
@@ -78,8 +92,9 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 
 ## Schritte
 
-1. **Grundgerüst:** SvelteKit, Datenbank, Login, Docker, CI.
-   Fertig, wenn der Container startet und der Login funktioniert.
+1. **Grundgerüst:** SvelteKit, Datenbank, Login, Dockerfile, `compose.yaml`, CI.
+   Fertig, wenn `docker compose up` die App startet, der Login funktioniert und die
+   CI das Image baut und startet.
 2. **Einlesen:** Zuordnung, Änderungserkennung, einfache Liste, Download.
    Fertig, wenn jede Zeile der Tabelle oben durch einen Test abgedeckt ist.
 3. **3D-Ansicht:** Viewer, Abmessungen, Vorschaubilder.
