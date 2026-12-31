@@ -1,8 +1,8 @@
 # Plan: Benchytheca
 
 Selbst gehostete Bibliothek für 3D-Druck-Modelle, für einen Nutzer. Die App liest
-einen per Docker eingebundenen Ordner mit STL- und 3MF-Dateien samt Unterordnern
-ein, zeigt die Ordnerstruktur, macht alles durchsuchbar und bietet eine 3D-Ansicht im
+einen per Docker eingebundenen Ordner mit STL-, 3MF- und STEP-Dateien samt
+Unterordnern ein, zeigt die Ordnerstruktur, macht alles durchsuchbar und bietet eine 3D-Ansicht im
 Browser. Neue Ordner und Modelle lassen sich auch in der App hinzufügen.
 
 ## Entscheidungen
@@ -16,7 +16,7 @@ Browser. Neue Ordner und Modelle lassen sich auch in der App hinzufügen.
 - **Metadaten bleiben getrennt.** Titel, Notizen, Tags und Vorschaubilder liegen im
   Datenordner der App.
 - **Technik:** TypeScript mit SvelteKit, SQLite über Drizzle, Volltextsuche mit
-  FTS5, three.js für 3D, Tests mit Vitest und Playwright.
+  FTS5, three.js für 3D, `occt-import-js` für STEP, Tests mit Vitest und Playwright.
 - **Betrieb:** Docker ist der vorgesehene Weg, siehe unten.
 - **Login:** ein Passwort per Umgebungsvariable.
 - **Reverse Proxy und HTTPS gehören nicht zur App.** Das entscheidet jeder, der sie
@@ -38,7 +38,7 @@ Browser. Neue Ordner und Modelle lassen sich auch in der App hinzufügen.
 - Anzeige von Duplikaten und fehlenden Dateien
 
 **Später:** Umbenennen, Verschieben und Löschen in der App, mehrere Dateien zu einem
-Objekt zusammenfassen, Druckhistorie, Sammlungen, „Im Slicer öffnen“, STEP-Dateien,
+Objekt zusammenfassen, Druckhistorie, Sammlungen, „Im Slicer öffnen“,
 Compose-Beispiel mit Caddy oder nginx, fertiges Image zum Herunterladen.
 
 **Nicht geplant:** mehrere Nutzer, Teilen, eigenes Slicing.
@@ -63,7 +63,8 @@ Compose-Beispiel mit Caddy oder nginx, fertiges Image zum Herunterladen.
 
 ### Dateien und Ordner
 
-- Jede STL- oder 3MF-Datei wird ein Modell, egal wie tief sie liegt.
+- Jede STL-, 3MF- oder STEP-Datei (`.step`, `.stp`) wird ein Modell, egal wie tief sie
+  liegt. Groß- und Kleinschreibung der Endung ist egal.
 - Der Titel kommt zunächst vom Dateinamen und ist in der App änderbar. Die Datei
   selbst wird dabei nicht umbenannt.
 - Andere Dateitypen werden ignoriert.
@@ -97,9 +98,20 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 3. Ein Knopf „Fehlende Vorschaubilder erzeugen“ arbeitet den Rest im geöffneten
    Browser ab
 
+### STEP-Dateien
+
+- STEP beschreibt exakte Flächen statt Dreiecke. Für die Anzeige rechnet der Browser
+  die Datei mit `occt-import-js` (OpenCascade als WebAssembly) in ein Dreiecksnetz um.
+  Die Originaldatei bleibt unverändert.
+- Die Umrechnung läuft in einem Web Worker, damit die Oberfläche bedienbar bleibt.
+- Die Bibliothek (rund 3 MB komprimiert) wird erst geladen, wenn eine STEP-Datei
+  geöffnet wird, und von der App selbst ausgeliefert.
+- Abmessungen und Vorschaubild entstehen nach der Umrechnung im Browser.
+- Lässt sich eine Datei nicht umrechnen, bleibt sie auffindbar und herunterladbar.
+
 ## Ordner anlegen und hochladen
 
-- Erlaubt sind STL und 3MF bis zur eingestellten Größe.
+- Erlaubt sind STL, 3MF und STEP bis zur eingestellten Größe.
 - Existiert der Name schon, wird nichts überschrieben. Die App schlägt einen freien
   Namen vor.
 - Ist derselbe Inhalt schon vorhanden, weist die App auf den Fundort hin.
@@ -127,8 +139,9 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 3. **Hinzufügen:** Ordner anlegen, Upload.
    Fertig, wenn Tests Namenskonflikte, abgebrochene Uploads und Pfade außerhalb von
    `/models` abdecken.
-4. **3D-Ansicht:** Viewer, Abmessungen, Vorschaubilder.
-   Fertig, wenn auch sehr große echte Dateien benutzbar sind.
+4. **3D-Ansicht:** Viewer für STL und 3MF, danach STEP, Abmessungen, Vorschaubilder.
+   Fertig, wenn alle drei Formate mit richtigen Abmessungen erscheinen und auch sehr
+   große echte Dateien benutzbar sind.
 5. **Finden:** Galerie, Tags, Suche, Filter, Metadaten bearbeiten.
 6. **Feinschliff:** Handy-Ansicht, Ansicht für fehlende Dateien und Duplikate,
    Backup-Anleitung.
@@ -137,5 +150,10 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 
 - **Große Dateien im Browser:** in Schritt 4 mit echten Dateien testen, notfalls
   erst auf Klick laden.
+- **Komplexe STEP-Dateien:** Die Umrechnung kann lange dauern und viel Speicher
+  brauchen. Mit echten Dateien testen; notfalls das Ergebnis in `/data` ablegen.
+- **`occt-import-js` wird selten aktualisiert** (letzte Version Ende 2024) und steht
+  unter LGPL-2.1. Version festschreiben, hinter einer eigenen Schnittstelle kapseln
+  und Lizenztexte mitliefern.
 - **Schreibrechte im eingebundenen Ordner:** beim Start prüfen und verständlich melden.
 - **Erster Lauf bei großen Sammlungen:** im Hintergrund mit Fortschrittsanzeige.
