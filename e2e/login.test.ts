@@ -1,9 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
 import { login, password } from './helpers.ts';
 
-/** While a scan is running, the page fetches its progress. Leaving it then logs an error. */
-const noScan = (page: Page) =>
-	expect(page.getByText('Zuletzt eingelesen')).toBeVisible({ timeout: 20_000 });
+/**
+ * Leaving a page while it still loads its scripts or the progress of a scan works, but Firefox
+ * logs an error for the request that was cut off.
+ */
+async function settled(page: Page) {
+	await expect(page.getByText('Zuletzt eingelesen')).toBeVisible({ timeout: 20_000 });
+	await page.waitForLoadState('networkidle');
+}
 
 test('signs in, stays signed in and signs out', async ({ page }) => {
 	const problems: string[] = [];
@@ -23,18 +28,20 @@ test('signs in, stays signed in and signs out', async ({ page }) => {
 
 	await login(page, 'falsch');
 	await expect(page.getByRole('alert')).toHaveText('Das Passwort stimmt nicht.');
+	await page.waitForLoadState('networkidle');
 
 	await login(page, password);
 	await expect(page).toHaveURL('/folders');
 	await expect(page.getByRole('heading', { name: 'Modelle' })).toBeVisible();
-	await noScan(page);
+	await settled(page);
 
 	await page.reload();
 	await expect(page.getByRole('heading', { name: 'Modelle' })).toBeVisible();
-	await noScan(page);
+	await settled(page);
 
 	await page.getByRole('button', { name: 'Abmelden' }).click();
 	await expect(page).toHaveURL('/login');
+	await page.waitForLoadState('networkidle');
 	await page.goto('/');
 	await expect(page).toHaveURL('/login');
 
