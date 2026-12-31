@@ -1,15 +1,18 @@
 # Plan: Benchytheca
 
 Selbst gehostete Bibliothek für 3D-Druck-Modelle, für einen Nutzer. Die App liest
-einen bestehenden Ordner mit STL- und 3MF-Dateien ein und macht ihn durchsuchbar,
-mit 3D-Ansicht im Browser.
+einen per Docker eingebundenen Ordner mit STL- und 3MF-Dateien samt Unterordnern
+ein, zeigt die Ordnerstruktur, macht alles durchsuchbar und bietet eine 3D-Ansicht im
+Browser. Neue Ordner und Modelle lassen sich auch in der App hinzufügen.
 
 ## Entscheidungen
 
-- **Der Ordner ist maßgeblich.** Dateien werden dort abgelegt, umbenannt und
-  verschoben, nicht in der App.
-- **Die App schreibt nie in den Modellordner.** Er wird nur lesend eingebunden.
-  Titel, Notizen, Tags und Vorschaubilder liegen getrennt im Datenordner der App.
+- **Der Ordner ist maßgeblich.** Dateien können direkt dort oder über die App
+  hinzukommen. Die App zeigt die Struktur so, wie sie auf der Platte liegt.
+- **Die App fügt nur hinzu.** Sie legt Ordner an und speichert hochgeladene Dateien,
+  überschreibt, verschiebt und löscht im Modellordner aber nichts.
+- **Metadaten bleiben getrennt.** Titel, Notizen, Tags und Vorschaubilder liegen im
+  Datenordner der App.
 - **Technik:** TypeScript mit SvelteKit, SQLite über Drizzle, Volltextsuche mit
   FTS5, three.js für 3D, Tests mit Vitest und Playwright.
 - **Betrieb:** Docker ist der vorgesehene Weg, siehe unten.
@@ -20,13 +23,20 @@ mit 3D-Ansicht im Browser.
 ## Funktionen der ersten Version
 
 - Ordner einlesen: beim Start, in festem Abstand und per Knopf
+- Ordneransicht: Baum, Pfadleiste und Inhalt des gewählten Ordners, auch leere
+  Ordner
+- Suche überall oder nur im gewählten Ordner samt Unterordnern, auch nach
+  Ordnernamen
+- Neue Ordner anlegen
+- Upload in den gewählten Ordner per Drag-and-drop, auch mehrere Dateien
 - Galerie mit Vorschaubildern, Volltextsuche, Tag-Filter und Sortierung
 - Modellseite mit Titel, Notizen, Quell-Link, Lizenz und Tags
 - 3D-Ansicht mit Abmessungen in mm
 - Download einzelner Dateien oder des ganzen Modells als ZIP
 - Anzeige von Duplikaten und fehlenden Dateien
 
-**Später:** Upload über die App, Modelle manuell zusammenfassen, Druckhistorie,
+**Später:** Umbenennen, Verschieben und Löschen in der App, Modelle manuell
+zusammenfassen, Druckhistorie,
 Sammlungen, „Im Slicer öffnen“, STEP-Dateien, Compose-Beispiel mit Caddy oder
 nginx, fertiges Image zum Herunterladen.
 
@@ -35,9 +45,12 @@ nginx, fertiges Image zum Herunterladen.
 ## Betrieb mit Docker
 
 - Ein Container, ein HTTP-Port, keine weiteren Dienste
-- Zwei Volumes: `/models` (nur lesend) und `/data` (Datenbank und Vorschaubilder)
+- Zwei Einbindungen, jeweils Docker-Volume oder fester Ordner: `/models` (Modelle,
+  lesen und schreiben) und `/data` (Datenbank und Vorschaubilder)
+- Ist `/models` nur lesend eingebunden, läuft die App trotzdem und blendet Upload und
+  „Neuer Ordner“ aus
 - Konfiguration nur über Umgebungsvariablen: Passwort, öffentliche Adresse,
-  Abstand der Läufe
+  Abstand der Läufe, maximale Uploadgröße
 - Läuft ohne root, mit einstellbarer Benutzer- und Gruppen-ID für die Volumes
 - Datenbank-Migrationen laufen beim Start automatisch
 - Healthcheck und Logs auf stdout
@@ -68,8 +81,9 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 | Pfad fehlt | als fehlend markieren, Metadaten nicht löschen |
 
 - Wird ein Modellordner umbenannt, folgt das Modell seinen Dateien.
-- Ist der Wurzelordner leer oder nicht erreichbar, bricht der Lauf ab. Ein nicht
-  eingebundenes Laufwerk darf nicht alle Modelle als fehlend markieren.
+- Ist der Wurzelordner nicht erreichbar, oder leer, obwohl schon Dateien bekannt sind,
+  bricht der Lauf ab. Ein nicht eingebundenes Laufwerk darf nicht alle Modelle als
+  fehlend markieren.
 - Dateien, deren Größe sich noch ändert, werden erst beim nächsten Lauf gelesen.
 - Regelmäßige Läufe statt reiner Dateiüberwachung, weil Netzlaufwerke Änderungen
   oft nicht zuverlässig melden.
@@ -82,8 +96,21 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 3. Ein Knopf „Fehlende Vorschaubilder erzeugen“ arbeitet den Rest im geöffneten
    Browser ab
 
+## Ordner anlegen und hochladen
+
+- Erlaubt sind STL und 3MF bis zur eingestellten Größe.
+- Existiert der Name schon, wird nichts überschrieben. Die App schlägt einen freien
+  Namen vor.
+- Ist derselbe Inhalt schon vorhanden, weist die App auf den Fundort hin.
+- Uploads werden gestreamt, zuerst unter einem temporären Namen gespeichert und erst
+  am Ende umbenannt. Das Einlesen ignoriert temporäre Dateien.
+- Namen und Pfade werden geprüft. Kein Zugriff führt aus `/models` hinaus, auch nicht
+  über symbolische Links.
+- Neue Dateien erscheinen sofort, ohne auf den nächsten Lauf zu warten.
+
 ## Datenmodell
 
+- `folders`: relativer Pfad, übergeordneter Ordner
 - `models`: Ordnerpfad, Titel, Notizen, Quelle, Lizenz, Zeitstempel
 - `files`: Modell, relativer Pfad, Format, Größe, Änderungszeit, Prüfsumme,
   Abmessungen, Vorschaubild, fehlend seit
@@ -95,18 +122,23 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 1. **Grundgerüst:** SvelteKit, Datenbank, Login, Dockerfile, `compose.yaml`, CI.
    Fertig, wenn `docker compose up` die App startet, der Login funktioniert und die
    CI das Image baut und startet.
-2. **Einlesen:** Zuordnung, Änderungserkennung, einfache Liste, Download.
+2. **Einlesen und Ordneransicht:** Zuordnung, Änderungserkennung, Ordnerbaum,
+   Download.
    Fertig, wenn jede Zeile der Tabelle oben durch einen Test abgedeckt ist.
-3. **3D-Ansicht:** Viewer, Abmessungen, Vorschaubilder.
+3. **Hinzufügen:** Ordner anlegen, Upload.
+   Fertig, wenn Tests Namenskonflikte, abgebrochene Uploads und Pfade außerhalb von
+   `/models` abdecken.
+4. **3D-Ansicht:** Viewer, Abmessungen, Vorschaubilder.
    Fertig, wenn auch sehr große echte Dateien benutzbar sind.
-4. **Finden:** Galerie, Tags, Suche, Filter, Metadaten bearbeiten.
-5. **Feinschliff:** Handy-Ansicht, Ansicht für fehlende Dateien und Duplikate,
+5. **Finden:** Galerie, Tags, Suche, Filter, Metadaten bearbeiten.
+6. **Feinschliff:** Handy-Ansicht, Ansicht für fehlende Dateien und Duplikate,
    Backup-Anleitung.
 
 ## Risiken
 
-- **Große Dateien im Browser:** in Schritt 3 mit echten Dateien testen, notfalls
+- **Große Dateien im Browser:** in Schritt 4 mit echten Dateien testen, notfalls
   erst auf Klick laden.
 - **Ordnerstruktur passt nicht zur Zuordnungsregel:** in Schritt 2 früh gegen den
   echten Ordner prüfen.
+- **Schreibrechte im eingebundenen Ordner:** beim Start prüfen und verständlich melden.
 - **Erster Lauf bei großen Sammlungen:** im Hintergrund mit Fortschrittsanzeige.
