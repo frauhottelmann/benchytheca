@@ -18,6 +18,8 @@ Unterordnern ein, zeigt die Ordnerstruktur, macht alles durchsuchbar und bietet 
 - **Technik:** TypeScript mit SvelteKit, SQLite über Drizzle, Volltextsuche mit
   FTS5, three.js für 3D, `occt-wasm` für STEP, Tests mit Vitest und
   Playwright.
+- **Webstandards statt Chrome:** Die App funktioniert gleichwertig in allen modernen
+  Browsern, siehe unten.
 - **Betrieb:** Docker ist der vorgesehene Weg, siehe unten.
 - **Login:** ein Passwort per Umgebungsvariable.
 - **Reverse Proxy und HTTPS gehören nicht zur App.** Das entscheidet jeder, der sie
@@ -43,6 +45,19 @@ Objekt zusammenfassen, Druckhistorie, Sammlungen, „Im Slicer öffnen“,
 Compose-Beispiel mit Caddy oder nginx, fertiges Image zum Herunterladen.
 
 **Nicht geplant:** mehrere Nutzer, Teilen, eigenes Slicing.
+
+## Browser
+
+- Unterstützt werden Firefox, Safari, Chrome und Edge, auf Desktop und Handy.
+- Maßstab ist „Baseline Widely available“: Webfunktionen, die seit mindestens 30
+  Monaten in allen diesen Browsern vorhanden sind.
+- Schnittstellen, die es nur in einzelnen Browsern gibt, sind höchstens eine
+  Ergänzung. Jede Funktion muss auch ohne sie nutzbar sein.
+- Funktionen werden zur Laufzeit geprüft, nicht über den Browsernamen.
+- Die Playwright-Tests laufen in der CI mit Chromium, Firefox und WebKit. Ein Fehler in
+  einem davon zählt wie ein Fehler in allen.
+- WebKit in Playwright ist nicht ganz Safari. Vor einer Veröffentlichung wird die
+  3D-Ansicht zusätzlich in echtem Safari geprüft, auch auf dem iPhone.
 
 ## Betrieb mit Docker
 
@@ -136,14 +151,14 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 
 1. **Grundgerüst:** SvelteKit, Datenbank, Login, Dockerfile, `compose.yaml`, CI.
    Fertig, wenn `docker compose up` die App startet, der Login funktioniert und die
-   CI das Image baut und startet.
+   CI das Image baut, startet und in Chromium, Firefox und WebKit testet.
 2. **Einlesen und Ordneransicht:** Änderungserkennung, Ordnerbaum, Download.
    Fertig, wenn jede Zeile der Tabelle oben durch einen Test abgedeckt ist.
 3. **Hinzufügen:** Ordner anlegen, Upload.
    Fertig, wenn Tests Namenskonflikte, abgebrochene Uploads und Pfade außerhalb von
    `/models` abdecken.
 4. **3D-Ansicht:** Viewer für STL und 3MF, danach STEP, Abmessungen, Vorschaubilder.
-   Fertig, wenn alle drei Formate mit richtigen Abmessungen erscheinen und auch sehr
+   Fertig, wenn alle drei Formate in allen drei Test-Browsern mit richtigen Abmessungen erscheinen und auch sehr
    große echte Dateien benutzbar sind.
 5. **Finden:** Galerie, Tags, Suche, Filter, Metadaten bearbeiten.
 6. **Feinschliff:** Handy-Ansicht, Ansicht für fehlende Dateien und Duplikate,
