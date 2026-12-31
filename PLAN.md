@@ -2,8 +2,8 @@
 
 Selbst gehostete Bibliothek für 3D-Druck-Modelle, für einen Nutzer. Die App liest
 einen per Docker eingebundenen Ordner mit STL-, 3MF- und STEP-Dateien samt
-Unterordnern ein, zeigt die Ordnerstruktur, macht alles durchsuchbar und bietet eine 3D-Ansicht im
-Browser. Neue Ordner und Modelle lassen sich auch in der App hinzufügen.
+Unterordnern ein, zeigt die Ordnerstruktur, macht alles durchsuchbar und bietet eine
+3D-Ansicht im Browser. Neue Ordner und Modelle lassen sich auch in der App hinzufügen.
 
 ## Entscheidungen
 
@@ -16,7 +16,8 @@ Browser. Neue Ordner und Modelle lassen sich auch in der App hinzufügen.
 - **Metadaten bleiben getrennt.** Titel, Notizen, Tags und Vorschaubilder liegen im
   Datenordner der App.
 - **Technik:** TypeScript mit SvelteKit, SQLite über Drizzle, Volltextsuche mit
-  FTS5, three.js für 3D, `occt-import-js` für STEP, Tests mit Vitest und Playwright.
+  FTS5, three.js für 3D, `occt-wasm` für STEP, Tests mit Vitest und
+  Playwright.
 - **Betrieb:** Docker ist der vorgesehene Weg, siehe unten.
 - **Login:** ein Passwort per Umgebungsvariable.
 - **Reverse Proxy und HTTPS gehören nicht zur App.** Das entscheidet jeder, der sie
@@ -101,12 +102,14 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 ### STEP-Dateien
 
 - STEP beschreibt exakte Flächen statt Dreiecke. Für die Anzeige rechnet der Browser
-  die Datei mit `occt-import-js` (OpenCascade als WebAssembly) in ein Dreiecksnetz um.
+  die Datei mit `occt-wasm` (OpenCascade 8 als WebAssembly) in ein Dreiecksnetz um.
   Die Originaldatei bleibt unverändert.
 - Die Umrechnung läuft in einem Web Worker, damit die Oberfläche bedienbar bleibt.
-- Die Bibliothek (rund 3 MB komprimiert) wird erst geladen, wenn eine STEP-Datei
+- Die Bibliothek (rund 7 MB mit gzip, laut Projekt 4,5 MB mit Brotli) wird erst geladen, wenn eine STEP-Datei
   geöffnet wird, und von der App selbst ausgeliefert.
 - Abmessungen und Vorschaubild entstehen nach der Umrechnung im Browser.
+- Nötig sind Chrome oder Edge ab 114, Firefox ab 121 oder Safari ab 17.2. In älteren
+  Browsern fehlt nur die STEP-Ansicht.
 - Lässt sich eine Datei nicht umrechnen, bleibt sie auffindbar und herunterladbar.
 
 ## Ordner anlegen und hochladen
@@ -152,8 +155,10 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
   erst auf Klick laden.
 - **Komplexe STEP-Dateien:** Die Umrechnung kann lange dauern und viel Speicher
   brauchen. Mit echten Dateien testen; notfalls das Ergebnis in `/data` ablegen.
-- **`occt-import-js` wird selten aktualisiert** (letzte Version Ende 2024) und steht
-  unter LGPL-2.1. Version festschreiben, hinter einer eigenen Schnittstelle kapseln
-  und Lizenztexte mitliefern.
+- **`occt-wasm` hängt an einer Person** und bringt häufig neue Hauptversionen. Version
+  festschreiben und hinter einer eigenen Schnittstelle kapseln, damit ein Wechsel
+  möglich bleibt.
+- **Lizenz:** Der OpenCascade-Teil steht unter LGPL-2.1 mit Ausnahme. Lizenztexte und
+  Quellenhinweis mitliefern.
 - **Schreibrechte im eingebundenen Ordner:** beim Start prüfen und verständlich melden.
 - **Erster Lauf bei großen Sammlungen:** im Hintergrund mit Fortschrittsanzeige.
