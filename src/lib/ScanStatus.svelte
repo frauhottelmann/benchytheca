@@ -23,10 +23,10 @@
 	const t = $derived(messages[locale]);
 
 	$effect(() => {
-		// Reading `scan` schedules the next refresh each time new data has arrived
+		// New data starts the interval anew. It only repeats when a refresh has failed or is slow.
 		if (!scan.running) return;
-		const timer = setTimeout(refreshAll, 1500);
-		return () => clearTimeout(timer);
+		const timer = setInterval(refreshAll, 1500);
+		return () => clearInterval(timer);
 	});
 </script>
 

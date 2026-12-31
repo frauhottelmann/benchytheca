@@ -1,14 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { login, password } from './helpers.ts';
+
+/** While a scan is running, the page fetches its progress. Leaving it then logs an error. */
+const noScan = (page: Page) =>
+	expect(page.getByText('Zuletzt eingelesen')).toBeVisible({ timeout: 20_000 });
 
 test('signs in, stays signed in and signs out', async ({ page }) => {
 	const problems: string[] = [];
 	page.on('pageerror', (error) => problems.push(error.message));
-	page.on('console', (message) => {
+	page.on('console', async (message) => {
 		// The rejected password is reported by the browser as a failed request
-		if (message.type() === 'error' && !message.text().includes('400')) {
-			problems.push(message.text());
-		}
+		if (message.type() !== 'error' || message.text().includes('400')) return;
+		const { url, lineNumber } = message.location();
+		const index = problems.push(`${message.text()} (${url}:${lineNumber})`) - 1;
+		// Firefox does not include the text of error objects
+		const details = message.args().map((arg) => arg.evaluate(String).catch(() => 'gone'));
+		problems[index] += ` ${(await Promise.all(details)).join(' ')}`;
 	});
 
 	await page.goto('/');
@@ -20,9 +27,11 @@ test('signs in, stays signed in and signs out', async ({ page }) => {
 	await login(page, password);
 	await expect(page).toHaveURL('/folders');
 	await expect(page.getByRole('heading', { name: 'Modelle' })).toBeVisible();
+	await noScan(page);
 
 	await page.reload();
 	await expect(page.getByRole('heading', { name: 'Modelle' })).toBeVisible();
+	await noScan(page);
 
 	await page.getByRole('button', { name: 'Abmelden' }).click();
 	await expect(page).toHaveURL('/login');
