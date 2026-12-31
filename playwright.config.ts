@@ -19,7 +19,9 @@ export default defineConfig({
 			name: 'firefox',
 			use: {
 				...devices['Desktop Firefox'],
-				// Test machines have no graphics card, which Firefox takes as a reason to turn off WebGL
+				// Without a graphics card, Firefox only offers WebGL with a display. In CI, xvfb provides
+				// one, see ci.yml.
+				headless: !process.env.CI,
 				launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true } }
 			}
 		},

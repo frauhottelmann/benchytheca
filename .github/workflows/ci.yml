@@ -45,7 +45,7 @@ jobs:
       # The container writes to the folder as well
       - run: printf 'PUID=%s\nPGID=%s\n' "$(id -u)" "$(id -g)" >> "$GITHUB_ENV"
       - run: docker compose up --build --detach --wait
-      - run: npm run test:e2e
+      - run: xvfb-run npm run test:e2e
       - if: failure()
         run: docker compose logs
       - if: failure()
