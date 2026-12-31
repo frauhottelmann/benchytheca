@@ -1,0 +1,235 @@
+<script lang="ts">
+	import FolderTree from '#lib/FolderTree.svelte';
+	import { formatSize } from '#lib/format.ts';
+	import { messages } from '#lib/i18n.ts';
+	import { folderHref, nameOf, parentOf, withAncestors, zipHref } from '#lib/paths.ts';
+	import ScanStatus from '#lib/ScanStatus.svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const t = $derived(messages[data.locale]);
+	const title = $derived(nameOf(data.path) || t.models);
+</script>
+
+<svelte:head>
+	<title>{title} · Benchytheca</title>
+</svelte:head>
+
+<div class="layout">
+	<nav class="tree" aria-label={t.folders}>
+		<a href={folderHref('')} aria-current={data.path === '' ? 'page' : undefined}>{t.models}</a>
+		<FolderTree nodes={data.tree} current={data.path} />
+	</nav>
+
+	<main>
+		<ScanStatus locale={data.locale} scan={data.scan} />
+
+		{#if data.path}
+			<nav class="breadcrumbs" aria-label="Breadcrumb">
+				<ol>
+					{#each withAncestors(parentOf(data.path)) as path (path)}
+						<li><a href={folderHref(path)}>{nameOf(path) || t.models}</a></li>
+					{/each}
+				</ol>
+			</nav>
+		{/if}
+
+		<div class="heading">
+			<h1>{title}</h1>
+			{#if data.models.length || data.subfolders.length}
+				<a href={zipHref(data.path)} download>{t.downloadFolder}</a>
+			{/if}
+		</div>
+
+		{#if data.subfolders.length}
+			<ul class="subfolders" aria-label={t.folders}>
+				{#each data.subfolders as { path, name } (path)}
+					<li><a href={folderHref(path)}><span aria-hidden="true">📁</span> {name}</a></li>
+				{/each}
+			</ul>
+		{/if}
+
+		{#if data.models.length}
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">{t.name}</th>
+						<th scope="col">{t.format}</th>
+						<th scope="col" class="number">{t.size}</th>
+						<th scope="col"><span class="visually-hidden">{t.download}</span></th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each data.models as model (model.id)}
+						<tr class={{ missing: model.missing }}>
+							<td class="name">
+								{model.name}
+								{#if model.copies.length}
+									<small>
+										{t.alsoIn}
+										{#each model.copies as copy, index (copy)}
+											{index ? ', ' : ''}<a href={folderHref(parentOf(copy))}>{copy}</a>
+										{/each}
+									</small>
+								{/if}
+							</td>
+							<td>{model.format.toUpperCase()}</td>
+							<td class="number">{formatSize(model.size, data.locale)}</td>
+							<td class="number">
+								{#if model.missing}
+									<strong>{t.missing}</strong>
+								{:else}
+									<a
+										href="/models/{model.id}/file"
+										download
+										aria-label="{t.download}: {model.name}"
+									>
+										{t.download}
+									</a>
+								{/if}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{:else if !data.scan.running || data.scan.last}
+			<p class="empty">{t.emptyFolder}</p>
+		{/if}
+	</main>
+</div>
+
+<style>
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+	}
+
+	.tree {
+		padding: 1rem;
+		border-right: 1px solid var(--border);
+	}
+
+	.tree > a {
+		display: block;
+		padding: 0.25rem 0.5rem;
+		color: inherit;
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.tree > a[aria-current] {
+		color: var(--accent);
+	}
+
+	main {
+		display: grid;
+		align-content: start;
+		gap: 1rem;
+		padding: 1rem;
+	}
+
+	main a {
+		color: var(--accent);
+	}
+
+	h1,
+	ol,
+	.subfolders,
+	.empty {
+		margin: 0;
+	}
+
+	h1 {
+		overflow-wrap: anywhere;
+	}
+
+	.heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.25rem 1rem;
+	}
+
+	ol {
+		display: flex;
+		flex-wrap: wrap;
+		padding: 0;
+		list-style: none;
+	}
+
+	ol li::after {
+		content: '/';
+		/* Not read out, where alternative text is supported */
+		content: '/' / '';
+		margin: 0 0.5rem;
+		color: var(--muted);
+	}
+
+	.subfolders {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+		gap: 0.5rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	.subfolders a {
+		display: block;
+		height: 100%;
+		padding: 0.625rem 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: 0.375rem;
+		background: var(--surface);
+		color: inherit;
+		overflow-wrap: anywhere;
+		text-decoration: none;
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	th,
+	td {
+		padding: 0.5rem;
+		border-bottom: 1px solid var(--border);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	.number {
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	.name {
+		overflow-wrap: anywhere;
+	}
+
+	small {
+		display: block;
+		color: var(--muted);
+	}
+
+	.missing,
+	.empty {
+		color: var(--muted);
+	}
+
+	.missing strong {
+		color: var(--danger);
+	}
+
+	@media (max-width: 48rem) {
+		/* Subfolders and breadcrumbs offer the same links */
+		.tree {
+			display: none;
+		}
+
+		.layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>

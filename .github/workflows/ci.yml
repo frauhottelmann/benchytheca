@@ -31,6 +31,7 @@ jobs:
       PASSWORD: e2e-passwort
       E2E_PASSWORD: e2e-passwort
       MODELS_PATH: ./models
+      E2E_MODELS_DIR: ./models
       BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v7

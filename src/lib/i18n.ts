@@ -7,7 +7,37 @@ const de = {
 	language: 'Sprache',
 	automatic: 'Automatisch',
 	models: 'Modelle',
-	scanningNotReady: 'Die App läuft. Das Einlesen des Modellordners folgt im nächsten Schritt.'
+	folders: 'Ordner',
+	emptyFolder: 'In diesem Ordner sind keine Modelle.',
+	name: 'Name',
+	format: 'Format',
+	size: 'Größe',
+	download: 'Herunterladen',
+	downloadFolder: 'Ordner als ZIP herunterladen',
+	missing: 'Fehlt',
+	alsoIn: 'Gleicher Inhalt:',
+	scanNow: 'Jetzt einlesen',
+	scanStarting: 'Ordner wird durchsucht …',
+	scanProgress: (done: number, total: number) => `Dateien werden gelesen: ${done} von ${total}`,
+	lastScan: (when: string) => `Zuletzt eingelesen: ${when}`,
+	unreadable: (n: number) =>
+		n === 1
+			? 'Eine Datei oder ein Ordner war nicht lesbar. Details stehen im Log.'
+			: `${n} Dateien oder Ordner waren nicht lesbar. Details stehen im Log.`,
+	unsettled: (n: number) =>
+		n === 1
+			? 'Eine Datei wurde gerade noch geschrieben und kommt beim nächsten Einlesen dazu.'
+			: `${n} Dateien wurden gerade noch geschrieben und kommen beim nächsten Einlesen dazu.`,
+	scanErrors: {
+		rootUnreachable:
+			'Der Modellordner ist nicht erreichbar. Die Modelle zeigen den letzten bekannten Stand.',
+		rootEmpty:
+			'Der Modellordner ist leer, obwohl schon Modelle bekannt sind. Ist das Laufwerk eingebunden? Es wurde nichts geändert.',
+		unexpected: 'Beim Einlesen ist ein Fehler aufgetreten. Details stehen im Log.'
+	},
+	notFound: 'Diese Seite gibt es nicht.',
+	somethingWrong: 'Etwas ist schiefgelaufen.',
+	backToStart: 'Zur Übersicht'
 };
 
 /** German defines the keys; the type makes a missing translation a compile error. */
@@ -22,7 +52,36 @@ const en: Messages = {
 	language: 'Language',
 	automatic: 'Automatic',
 	models: 'Models',
-	scanningNotReady: 'The app is running. Scanning the model folder follows in the next step.'
+	folders: 'Folders',
+	emptyFolder: 'There are no models in this folder.',
+	name: 'Name',
+	format: 'Format',
+	size: 'Size',
+	download: 'Download',
+	downloadFolder: 'Download folder as ZIP',
+	missing: 'Missing',
+	alsoIn: 'Same content:',
+	scanNow: 'Scan now',
+	scanStarting: 'Looking through the folder …',
+	scanProgress: (done, total) => `Reading files: ${done} of ${total}`,
+	lastScan: (when) => `Last scan: ${when}`,
+	unreadable: (n) =>
+		n === 1
+			? 'One file or folder could not be read. See the log for details.'
+			: `${n} files or folders could not be read. See the log for details.`,
+	unsettled: (n) =>
+		n === 1
+			? 'One file was still being written and will be added by the next scan.'
+			: `${n} files were still being written and will be added by the next scan.`,
+	scanErrors: {
+		rootUnreachable: 'The model folder cannot be reached. The models show the last known state.',
+		rootEmpty:
+			'The model folder is empty although models are known. Is the drive mounted? Nothing was changed.',
+		unexpected: 'Scanning failed. See the log for details.'
+	},
+	notFound: 'This page does not exist.',
+	somethingWrong: 'Something went wrong.',
+	backToStart: 'Back to the start'
 };
 
 export const messages = { de, en };

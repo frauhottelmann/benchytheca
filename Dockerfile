@@ -7,7 +7,7 @@ RUN npm run build && npm prune --omit=dev --ignore-scripts
 
 FROM node:26-slim
 WORKDIR /app
-ENV NODE_ENV=production PORT=3000 DATA_DIR=/data
+ENV NODE_ENV=production PORT=3000 DATA_DIR=/data MODELS_DIR=/models
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/drizzle ./drizzle

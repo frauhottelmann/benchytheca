@@ -2,7 +2,7 @@
 
 A self-hosted library for 3D printing models. The planned features and steps are described in [PLAN.md](PLAN.md).
 
-**Status:** step 1, the app skeleton. You can sign in, but models are not scanned yet.
+**Status:** steps 1 and 2. The app scans your model folder, shows its structure and lets you download files and folders. Uploads, the 3D view and search follow.
 
 The interface is available in English and German. It follows the browser language unless you pick one in the app, and it follows the light or dark setting of your system.
 
@@ -26,15 +26,23 @@ The app is then available at the address you set as `ORIGIN`, by default <http:/
 
 ### Settings
 
-| Variable        | Meaning                                                          |
-| --------------- | ---------------------------------------------------------------- |
-| `PASSWORD`      | Password for signing in. Changing it ends all existing sessions. |
-| `MODELS_PATH`   | Folder with the models on the host                               |
-| `ORIGIN`        | Address in the browser, for example `http://192.168.1.10:3000`   |
-| `PORT`          | Port on the host                                                 |
-| `PUID` / `PGID` | User and group the app runs as                                   |
+| Variable        | Meaning                                                                          |
+| --------------- | -------------------------------------------------------------------------------- |
+| `PASSWORD`      | Password for signing in. Changing it ends all existing sessions.                 |
+| `MODELS_PATH`   | Folder with the models on the host                                               |
+| `ORIGIN`        | Address in the browser, for example `http://192.168.1.10:3000`                   |
+| `SCAN_INTERVAL` | Minutes between two scans, 15 by default. 0 scans only at startup and on demand. |
+| `PORT`          | Port on the host                                                                 |
+| `PUID` / `PGID` | User and group the app runs as                                                   |
 
 The app keeps its database in the Docker volume `data`.
+
+### How scanning works
+
+- The app shows STL, 3MF and STEP files (`.step`, `.stp`). It only reads from the model folder and never changes it.
+- Moved and renamed files are recognized by their content. Files that disappear are marked as missing.
+- Hidden files and folders, system folders of NAS devices such as `@eaDir`, and symbolic links are ignored.
+- If the model folder is unreachable or suddenly empty, for example because a drive is not mounted, nothing is changed.
 
 ### Behind a reverse proxy
 
@@ -54,7 +62,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` reads `.env` as well. It stores its data in the `data` folder.
+`npm run dev` reads `.env` as well. It stores its data in the `data` folder and reads models from `models`, unless you set `DATA_DIR` and `MODELS_DIR`.
 
 | Command               | Purpose                                                         |
 | --------------------- | --------------------------------------------------------------- |
@@ -64,4 +72,4 @@ npm run dev
 | `npm run test:e2e`    | Browser tests in Chromium, Firefox and WebKit                   |
 | `npm run db:generate` | Create a migration after changing `src/lib/server/db/schema.ts` |
 
-Run `npx playwright install` once before the browser tests.
+Run `npx playwright install` once before the browser tests. They create their own model files in `test-data/models`.

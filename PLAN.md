@@ -97,7 +97,8 @@ nginx, a ready-made image to download.
   nested. The case of the extension does not matter.
 - The title initially comes from the file name and can be changed in the app. This does
   not rename the file itself.
-- Other file types are ignored.
+- Other file types are ignored, and so are hidden files and folders, system folders of
+  NAS devices such as `@eaDir`, and symbolic links.
 
 ### Detecting changes
 

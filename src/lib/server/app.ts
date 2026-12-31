@@ -1,21 +1,38 @@
 import { Auth } from './auth.ts';
 import type { Config } from './config.ts';
 import { openDb, type Db } from './db/index.ts';
+import { Scanner } from './library/scanner.ts';
 import { LoginLimiter } from './login-limiter.ts';
 
 interface Services {
 	db: Db;
 	auth: Auth;
 	loginLimiter: LoginLimiter;
+	scanner: Scanner;
+	modelsDir: string;
 }
 
 let services: Services | undefined;
 
 /** Called once from the server's init hook, never during the build. */
 export function startApp(config: Config): void {
-	services?.db.$client.close();
+	stopApp();
 	const db = openDb(config.dataDir);
-	services = { db, auth: new Auth(db, config.password), loginLimiter: new LoginLimiter() };
+	const scanner = new Scanner(db, config.modelsDir, config.scanInterval);
+	services = {
+		db,
+		auth: new Auth(db, config.password),
+		loginLimiter: new LoginLimiter(),
+		scanner,
+		modelsDir: config.modelsDir
+	};
+	scanner.request();
+}
+
+export function stopApp(): void {
+	services?.scanner.stop();
+	services?.db.$client.close();
+	services = undefined;
 }
 
 export function app(): Services {

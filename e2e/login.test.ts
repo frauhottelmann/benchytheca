@@ -1,11 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const password = process.env.E2E_PASSWORD ?? 'e2e-passwort';
-
-async function login(page: Page, value: string) {
-	await page.getByLabel('Passwort').fill(value);
-	await page.getByRole('button', { name: 'Anmelden' }).click();
-}
+import { expect, test } from '@playwright/test';
+import { login, password } from './helpers.ts';
 
 test('signs in, stays signed in and signs out', async ({ page }) => {
 	const problems: string[] = [];
@@ -24,7 +18,7 @@ test('signs in, stays signed in and signs out', async ({ page }) => {
 	await expect(page.getByRole('alert')).toHaveText('Das Passwort stimmt nicht.');
 
 	await login(page, password);
-	await expect(page).toHaveURL('/');
+	await expect(page).toHaveURL('/folders');
 	await expect(page.getByRole('heading', { name: 'Modelle' })).toBeVisible();
 
 	await page.reload();
@@ -44,7 +38,7 @@ test.describe('without JavaScript', () => {
 	test('signs in', async ({ page }) => {
 		await page.goto('/login');
 		await login(page, password);
-		await expect(page).toHaveURL('/');
+		await expect(page).toHaveURL('/folders');
 		await expect(page.getByRole('heading', { name: 'Modelle' })).toBeVisible();
 	});
 });

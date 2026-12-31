@@ -26,5 +26,6 @@ vite.config.ts.timestamp-*
 # App
 /data
 /models
+/test-data
 /test-results
 /playwright-report

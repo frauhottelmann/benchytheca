@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
 import { isLocale, LOCALE_COOKIE, pickLocale } from '#lib/i18n.ts';
-import { app, startApp } from '#lib/server/app.ts';
+import { app, startApp, stopApp } from '#lib/server/app.ts';
 import { SESSION_COOKIE } from '#lib/server/auth.ts';
 import { ConfigError, readConfig } from '#lib/server/config.ts';
 
@@ -11,6 +11,8 @@ const PUBLIC_ROUTES = new Set(['/login', '/healthz', '/language']);
 export const init: ServerInit = () => {
 	try {
 		startApp(readConfig(process.env, { requireOrigin: !dev }));
+		// Emitted by the Node adapter once all requests are finished
+		process.once('sveltekit:shutdown' as never, stopApp);
 	} catch (error) {
 		if (!(error instanceof ConfigError)) throw error;
 		console.error(`Startup aborted: ${error.message}`);

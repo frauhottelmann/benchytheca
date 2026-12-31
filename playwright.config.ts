@@ -20,13 +20,14 @@ export default defineConfig({
 	webServer: external
 		? undefined
 		: {
-				command: 'npm run build && node build',
+				command: 'mkdir -p test-data/models && npm run build && node build',
 				url: 'http://localhost:4173/healthz',
 				env: {
 					PORT: '4173',
 					ORIGIN: 'http://localhost:4173',
 					PASSWORD: process.env.E2E_PASSWORD ?? 'e2e-passwort',
-					DATA_DIR: 'test-results/data'
+					DATA_DIR: 'test-data/data',
+					MODELS_DIR: 'test-data/models'
 				}
 			}
 });
