@@ -84,6 +84,9 @@ it('predicts the size of a ZIP and leaves out files that are gone', async () => 
 });
 
 it('encodes file names for the download header', () => {
+	expect(attachment("Bö'x (1).3mf")).toBe(
+		`attachment; filename="B_'x (1).3mf"; filename*=UTF-8''B%C3%B6%27x%20%281%29.3mf`
+	);
 	expect(attachment('a"b\r\n%ö.stl')).toBe(
 		`attachment; filename="a_b____.stl"; filename*=UTF-8''a%22b%0D%0A%25%C3%B6.stl`
 	);

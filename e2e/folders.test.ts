@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Download, type Page } from '@playwright/test';
 import { login, modelsDir } from './helpers.ts';
 
 let folder: string;
@@ -28,6 +28,12 @@ async function scan(page: Page) {
 	await expect(page.getByText('Zuletzt eingelesen')).toBeVisible({ timeout: 20_000 });
 }
 
+/** WebKit on Linux saves spaces as underscores, although the header contains spaces */
+function expectName(download: Download, name: string) {
+	const spaces = (value: string) => value.replaceAll('_', ' ');
+	expect(spaces(download.suggestedFilename())).toBe(spaces(name));
+}
+
 test('browses folders and downloads files', async ({ page }) => {
 	await scan(page);
 	await page
@@ -45,7 +51,7 @@ test('browses folders and downloads files', async ({ page }) => {
 	const fileDownload = page.waitForEvent('download');
 	await page.getByRole('link', { name: "Herunterladen: Bö'x (1).3mf" }).click();
 	const file = await fileDownload;
-	expect(file.suggestedFilename()).toBe("Bö'x (1).3mf");
+	expectName(file, "Bö'x (1).3mf");
 	expect(await readFile(await file.path(), 'utf8')).toBe(`${folder} box`);
 
 	await page.getByRole('main').getByRole('link', { name: 'leer' }).click();
@@ -58,7 +64,7 @@ test('browses folders and downloads files', async ({ page }) => {
 	const zipDownload = page.waitForEvent('download');
 	await page.getByRole('link', { name: 'Ordner als ZIP herunterladen' }).click();
 	const zip = await zipDownload;
-	expect(zip.suggestedFilename()).toBe(`${folder}.zip`);
+	expectName(zip, `${folder}.zip`);
 	const content = await readFile(await zip.path());
 	for (const part of ['teil2.stl', "Größe 100% #1?/Bö'x (1).3mf", 'box']) {
 		expect(content.includes(`${folder}${part === 'box' ? ' ' : '/'}${part}`)).toBe(true);
