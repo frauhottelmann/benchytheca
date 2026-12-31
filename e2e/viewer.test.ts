@@ -17,7 +17,11 @@ import { login, modelsDir, scan } from './helpers.ts';
 let folder: string;
 let dir: string;
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, { project }) => {
+	// Explains failures that only happen in CI
+	page.on('console', (message) => {
+		if (message.type() === 'warning') console.log(`[${project.name}] ${message.text()}`);
+	});
 	folder = `Test ${randomUUID()}`;
 	dir = join(modelsDir, folder);
 	await mkdir(dir, { recursive: true });
