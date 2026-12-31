@@ -7,10 +7,10 @@ services:
     ports:
       - '${PORT:-3000}:3000'
     environment:
-      PASSWORD: ${PASSWORD:?Bitte in der Datei .env festlegen}
+      PASSWORD: ${PASSWORD:?please set it in the .env file}
       ORIGIN: ${ORIGIN:-http://localhost:${PORT:-3000}}
     volumes:
-      - ${MODELS_PATH:?Bitte in der Datei .env festlegen}:/models
+      - ${MODELS_PATH:?please set it in the .env file}:/models
       - data:/data
 
 volumes:

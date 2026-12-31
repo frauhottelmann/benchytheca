@@ -16,7 +16,7 @@ export function openDb(dataDir: string) {
 	} catch (cause) {
 		const user = `${process.getuid?.()}:${process.getgid?.()}`;
 		throw new ConfigError(
-			`Der Datenordner ${dataDir} ist nicht beschreibbar. Die App läuft als Benutzer ${user}.`,
+			`The data folder ${dataDir} is not writable. The app runs as user ${user}.`,
 			{ cause }
 		);
 	}

@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { messages } from '#lib/i18n.ts';
 	import favicon from '#lib/assets/favicon.svg';
+	import LanguagePicker from '#lib/LanguagePicker.svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -24,6 +25,10 @@
 
 {@render children()}
 
+<footer>
+	<LanguagePicker locale={data.locale} chosen={data.chosenLocale} />
+</footer>
+
 <style>
 	header {
 		display: flex;
@@ -32,6 +37,10 @@
 		padding: 0.5rem 1rem;
 		border-bottom: 1px solid var(--border);
 		background: var(--surface);
+	}
+
+	footer {
+		padding: 2rem 1rem 1rem;
 	}
 
 	a {

@@ -4,6 +4,8 @@ const de = {
 	password: 'Passwort',
 	wrongPassword: 'Das Passwort stimmt nicht.',
 	tooManyAttempts: 'Zu viele Fehlversuche. Bitte warte eine Viertelstunde.',
+	language: 'Sprache',
+	automatic: 'Automatisch',
 	models: 'Modelle',
 	scanningNotReady: 'Die App läuft. Das Einlesen des Modellordners folgt im nächsten Schritt.'
 };
@@ -17,6 +19,8 @@ const en: Messages = {
 	password: 'Password',
 	wrongPassword: 'The password is incorrect.',
 	tooManyAttempts: 'Too many failed attempts. Please wait 15 minutes.',
+	language: 'Language',
+	automatic: 'Automatic',
 	models: 'Models',
 	scanningNotReady: 'The app is running. Scanning the model folder follows in the next step.'
 };
@@ -24,7 +28,12 @@ const en: Messages = {
 export const messages = { de, en };
 export type Locale = keyof typeof messages;
 
+export const LOCALE_COOKIE = 'locale';
 const FALLBACK: Locale = 'en';
+
+export function isLocale(value: unknown): value is Locale {
+	return typeof value === 'string' && Object.hasOwn(messages, value);
+}
 
 /** Picks the best supported language from an Accept-Language header. */
 export function pickLocale(acceptLanguage: string | null): Locale {
@@ -42,7 +51,7 @@ export function pickLocale(acceptLanguage: string | null): Locale {
 		.sort((a, b) => b.quality - a.quality);
 
 	for (const { language } of wanted) {
-		if (Object.hasOwn(messages, language)) return language as Locale;
+		if (isLocale(language)) return language;
 	}
 	return FALLBACK;
 }

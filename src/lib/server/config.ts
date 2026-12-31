@@ -10,12 +10,12 @@ export class ConfigError extends Error {}
 
 export function readConfig(env: NodeJS.ProcessEnv, options: { requireOrigin: boolean }): Config {
 	if (!env.PASSWORD) {
-		throw new ConfigError('PASSWORD fehlt. Lege damit das Passwort für die Anmeldung fest.');
+		throw new ConfigError('PASSWORD is missing. Set it to the password for signing in.');
 	}
 	// Without ORIGIN the Node adapter assumes https, which breaks forms served over plain http.
 	if (options.requireOrigin && !env.ORIGIN) {
 		throw new ConfigError(
-			'ORIGIN fehlt. Trage die Adresse ein, unter der du die App im Browser öffnest, zum Beispiel http://192.168.1.10:3000.'
+			'ORIGIN is missing. Set it to the address you open the app at, for example http://192.168.1.10:3000.'
 		);
 	}
 	return {

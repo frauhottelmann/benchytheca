@@ -20,8 +20,9 @@ Unterordnern ein, zeigt die Ordnerstruktur, macht alles durchsuchbar und bietet 
   Playwright.
 - **Webstandards statt Chrome:** Die App funktioniert gleichwertig in allen modernen
   Browsern, siehe unten.
-- **Sprachen:** Deutsch und Englisch, automatisch nach der Browsersprache. Bei allen
-  anderen Sprachen erscheint Englisch.
+- **Sprachen:** Deutsch und Englisch, automatisch nach der Browsersprache oder in der
+  App ausgewählt. Bei allen anderen Browsersprachen erscheint Englisch.
+- **README, Beispiele und Startmeldungen** sind auf Englisch.
 - **Automatischer Dark Mode:** Die App folgt der hellen oder dunklen Einstellung des
   Systems.
 - **Betrieb:** Docker ist der vorgesehene Weg, siehe unten.
@@ -67,7 +68,8 @@ Compose-Beispiel mit Caddy oder nginx, fertiges Image zum Herunterladen.
 
 - Alle Texte der Oberfläche liegen in `src/lib/i18n.ts`. Fehlt eine Übersetzung,
   schlägt die Typprüfung fehl.
-- Der Server wählt die Sprache über `Accept-Language`, das funktioniert auch ohne
+- Der Server wählt die Sprache über `Accept-Language`. Eine Auswahl in der App hat
+  Vorrang und liegt in einem Cookie, gilt also je Browser. Beides funktioniert auch ohne
   JavaScript. Titel, Notizen und Tags werden nicht übersetzt.
 - Hell und Dunkel werden über `prefers-color-scheme` gesteuert. Wechselt das System,
   wechselt die App ohne Neuladen.

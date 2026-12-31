@@ -5,6 +5,8 @@ declare global {
 		interface Locals {
 			authenticated: boolean;
 			locale: Locale;
+			/** The language picked by hand, null when it follows the browser */
+			chosenLocale: Locale | null;
 		}
 	}
 }
