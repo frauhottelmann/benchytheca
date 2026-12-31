@@ -9,6 +9,8 @@ Browser. Neue Ordner und Modelle lassen sich auch in der App hinzufügen.
 
 - **Der Ordner ist maßgeblich.** Dateien können direkt dort oder über die App
   hinzukommen. Die App zeigt die Struktur so, wie sie auf der Platte liegt.
+- **Jede Datei ist ein Modell** mit eigenem Titel, Notizen, Tags und Vorschaubild.
+  Ordner sind reine Struktur.
 - **Die App fügt nur hinzu.** Sie legt Ordner an und speichert hochgeladene Dateien,
   überschreibt, verschiebt und löscht im Modellordner aber nichts.
 - **Metadaten bleiben getrennt.** Titel, Notizen, Tags und Vorschaubilder liegen im
@@ -32,13 +34,12 @@ Browser. Neue Ordner und Modelle lassen sich auch in der App hinzufügen.
 - Galerie mit Vorschaubildern, Volltextsuche, Tag-Filter und Sortierung
 - Modellseite mit Titel, Notizen, Quell-Link, Lizenz und Tags
 - 3D-Ansicht mit Abmessungen in mm
-- Download einzelner Dateien oder des ganzen Modells als ZIP
+- Download einzelner Dateien oder eines ganzen Ordners als ZIP
 - Anzeige von Duplikaten und fehlenden Dateien
 
-**Später:** Umbenennen, Verschieben und Löschen in der App, Modelle manuell
-zusammenfassen, Druckhistorie,
-Sammlungen, „Im Slicer öffnen“, STEP-Dateien, Compose-Beispiel mit Caddy oder
-nginx, fertiges Image zum Herunterladen.
+**Später:** Umbenennen, Verschieben und Löschen in der App, mehrere Dateien zu einem
+Objekt zusammenfassen, Druckhistorie, Sammlungen, „Im Slicer öffnen“, STEP-Dateien,
+Compose-Beispiel mit Caddy oder nginx, fertiges Image zum Herunterladen.
 
 **Nicht geplant:** mehrere Nutzer, Teilen, eigenes Slicing.
 
@@ -60,13 +61,12 @@ nginx, fertiges Image zum Herunterladen.
 
 ## Einlesen des Ordners
 
-### Zuordnung von Dateien zu Modellen
+### Dateien und Ordner
 
-- Jeder Ordner, der direkt STL- oder 3MF-Dateien enthält, ist ein Modell.
-- Unterordner mit typischen Namen wie `files`, `stl` oder `3mf` zählen zum
-  übergeordneten Ordner.
-- Dateien direkt im Wurzelordner sind jeweils ein eigenes Modell.
-- Der Titel kommt zunächst vom Ordner- oder Dateinamen und ist in der App änderbar.
+- Jede STL- oder 3MF-Datei wird ein Modell, egal wie tief sie liegt.
+- Der Titel kommt zunächst vom Dateinamen und ist in der App änderbar. Die Datei
+  selbst wird dabei nicht umbenannt.
+- Andere Dateitypen werden ignoriert.
 
 ### Erkennung von Änderungen
 
@@ -80,7 +80,8 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 | Gleicher Pfad, andere Prüfsumme | Inhalt geändert: Abmessungen und Vorschaubild erneuern |
 | Pfad fehlt | als fehlend markieren, Metadaten nicht löschen |
 
-- Wird ein Modellordner umbenannt, folgt das Modell seinen Dateien.
+- Wird ein Ordner umbenannt, gelten seine Dateien als verschoben und behalten ihre
+  Metadaten.
 - Ist der Wurzelordner nicht erreichbar, oder leer, obwohl schon Dateien bekannt sind,
   bricht der Lauf ab. Ein nicht eingebundenes Laufwerk darf nicht alle Modelle als
   fehlend markieren.
@@ -111,9 +112,8 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 ## Datenmodell
 
 - `folders`: relativer Pfad, übergeordneter Ordner
-- `models`: Ordnerpfad, Titel, Notizen, Quelle, Lizenz, Zeitstempel
-- `files`: Modell, relativer Pfad, Format, Größe, Änderungszeit, Prüfsumme,
-  Abmessungen, Vorschaubild, fehlend seit
+- `models`: Ordner, relativer Pfad, Format, Größe, Änderungszeit, Prüfsumme,
+  Abmessungen, Vorschaubild, Titel, Notizen, Quelle, Lizenz, fehlend seit, Zeitstempel
 - `tags`, `model_tags`
 - `scans`: Beginn, Ende, Ergebnis, Fehler
 
@@ -122,8 +122,7 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 1. **Grundgerüst:** SvelteKit, Datenbank, Login, Dockerfile, `compose.yaml`, CI.
    Fertig, wenn `docker compose up` die App startet, der Login funktioniert und die
    CI das Image baut und startet.
-2. **Einlesen und Ordneransicht:** Zuordnung, Änderungserkennung, Ordnerbaum,
-   Download.
+2. **Einlesen und Ordneransicht:** Änderungserkennung, Ordnerbaum, Download.
    Fertig, wenn jede Zeile der Tabelle oben durch einen Test abgedeckt ist.
 3. **Hinzufügen:** Ordner anlegen, Upload.
    Fertig, wenn Tests Namenskonflikte, abgebrochene Uploads und Pfade außerhalb von
@@ -138,7 +137,5 @@ Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweiche
 
 - **Große Dateien im Browser:** in Schritt 4 mit echten Dateien testen, notfalls
   erst auf Klick laden.
-- **Ordnerstruktur passt nicht zur Zuordnungsregel:** in Schritt 2 früh gegen den
-  echten Ordner prüfen.
 - **Schreibrechte im eingebundenen Ordner:** beim Start prüfen und verständlich melden.
 - **Erster Lauf bei großen Sammlungen:** im Hintergrund mit Fortschrittsanzeige.
