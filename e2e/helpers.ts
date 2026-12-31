@@ -13,12 +13,13 @@ export async function login(page: Page, value = password) {
 /** Waits until the page shows the result of a scan that started after this call */
 export async function scan(page: Page) {
 	await expect(async () => {
-		const request = page.waitForResponse(
-			(response) => new URL(response.url()).pathname === '/scan',
-			{ timeout: 2000 }
-		);
-		await page.getByRole('button', { name: 'Jetzt einlesen' }).click({ timeout: 1000 });
-		await request;
+		// Together, so that no waiting is left over when the button is disabled by another scan
+		await Promise.all([
+			page.waitForResponse((response) => new URL(response.url()).pathname === '/scan', {
+				timeout: 2000
+			}),
+			page.getByRole('button', { name: 'Jetzt einlesen' }).click({ timeout: 1000 })
+		]);
 	}).toPass();
 	// The page may still show the previous scan
 	await page.reload();
