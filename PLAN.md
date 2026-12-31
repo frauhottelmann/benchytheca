@@ -1,197 +1,186 @@
 # Plan: Benchytheca
 
-Selbst gehostete Bibliothek für 3D-Druck-Modelle, für einen Nutzer. Die App liest
-einen per Docker eingebundenen Ordner mit STL-, 3MF- und STEP-Dateien samt
-Unterordnern ein, zeigt die Ordnerstruktur, macht alles durchsuchbar und bietet eine
-3D-Ansicht im Browser. Neue Ordner und Modelle lassen sich auch in der App hinzufügen.
+A self-hosted library for 3D printing models, for a single user. The app scans a folder
+of STL, 3MF and STEP files mounted through Docker, including its subfolders. It shows the
+folder structure, makes everything searchable and offers a 3D view in the browser. New
+folders and models can also be added in the app.
 
-## Entscheidungen
+## Decisions
 
-- **Der Ordner ist maßgeblich.** Dateien können direkt dort oder über die App
-  hinzukommen. Die App zeigt die Struktur so, wie sie auf der Platte liegt.
-- **Jede Datei ist ein Modell** mit eigenem Titel, Notizen, Tags und Vorschaubild.
-  Ordner sind reine Struktur.
-- **Die App fügt nur hinzu.** Sie legt Ordner an und speichert hochgeladene Dateien,
-  überschreibt, verschiebt und löscht im Modellordner aber nichts.
-- **Metadaten bleiben getrennt.** Titel, Notizen, Tags und Vorschaubilder liegen im
-  Datenordner der App.
-- **Technik:** TypeScript mit SvelteKit, SQLite über Drizzle, Volltextsuche mit
-  FTS5, three.js für 3D, `occt-wasm` für STEP, Tests mit Vitest und
-  Playwright.
-- **Webstandards statt Chrome:** Die App funktioniert gleichwertig in allen modernen
-  Browsern, siehe unten.
-- **Sprachen:** Deutsch und Englisch, automatisch nach der Browsersprache oder in der
-  App ausgewählt. Bei allen anderen Browsersprachen erscheint Englisch.
-- **README, Beispiele und Startmeldungen** sind auf Englisch.
-- **Automatischer Dark Mode:** Die App folgt der hellen oder dunklen Einstellung des
-  Systems.
-- **Betrieb:** Docker ist der vorgesehene Weg, siehe unten.
-- **Login:** ein Passwort per Umgebungsvariable.
-- **Reverse Proxy und HTTPS gehören nicht zur App.** Das entscheidet jeder, der sie
-  betreibt, selbst.
+- **The folder is the source of truth.** Files can be added directly there or through the
+  app. The app shows the structure exactly as it is on disk.
+- **Every file is a model** with its own title, notes, tags and preview image. Folders are
+  purely structure.
+- **The app only adds.** It creates folders and stores uploaded files, but never
+  overwrites, moves or deletes anything in the model folder.
+- **Metadata is kept separately.** Titles, notes, tags and preview images live in the
+  app's data folder.
+- **Technology:** TypeScript with SvelteKit, SQLite through Drizzle, full-text search with
+  FTS5, three.js for 3D, `occt-wasm` for STEP, tests with Vitest and Playwright.
+- **Web standards, not Chrome:** The app works equally well in all modern browsers, see
+  below.
+- **Languages:** German and English, chosen automatically from the browser language or
+  picked in the app. Any other browser language gets English.
+- **Documentation, examples and startup messages** are in English.
+- **Automatic dark mode:** The app follows the light or dark setting of the system.
+- **Deployment:** Docker is the intended way, see below.
+- **Sign-in:** one password, set through an environment variable.
+- **Reverse proxy and HTTPS are not part of the app.** Everyone who runs it decides on
+  these themselves.
 
-## Funktionen der ersten Version
+## Features of the first version
 
-- Ordner einlesen: beim Start, in festem Abstand und per Knopf
-- Ordneransicht: Baum, Pfadleiste und Inhalt des gewählten Ordners, auch leere
-  Ordner
-- Suche überall oder nur im gewählten Ordner samt Unterordnern, auch nach
-  Ordnernamen
-- Neue Ordner anlegen
-- Upload in den gewählten Ordner per Drag-and-drop, auch mehrere Dateien
-- Galerie mit Vorschaubildern, Volltextsuche, Tag-Filter und Sortierung
-- Modellseite mit Titel, Notizen, Quell-Link, Lizenz und Tags
-- 3D-Ansicht mit Abmessungen in mm
-- Download einzelner Dateien oder eines ganzen Ordners als ZIP
-- Anzeige von Duplikaten und fehlenden Dateien
+- Scan the folder: at startup, at a fixed interval and on demand
+- Folder view: tree, breadcrumbs and contents of the selected folder, including empty
+  folders
+- Search everywhere or only in the selected folder and its subfolders, also by folder name
+- Create new folders
+- Upload into the selected folder by drag and drop, several files at once
+- Gallery with preview images, full-text search, tag filter and sorting
+- Model page with title, notes, source link, license and tags
+- 3D view with dimensions in mm
+- Download single files or a whole folder as a ZIP
+- Show duplicates and missing files
 
-**Später:** Umbenennen, Verschieben und Löschen in der App, mehrere Dateien zu einem
-Objekt zusammenfassen, Druckhistorie, Sammlungen, „Im Slicer öffnen“,
-Compose-Beispiel mit Caddy oder nginx, fertiges Image zum Herunterladen.
+**Later:** renaming, moving and deleting in the app, grouping several files into one
+object, print history, collections, "Open in slicer", a Compose example with Caddy or
+nginx, a ready-made image to download.
 
-**Nicht geplant:** mehrere Nutzer, Teilen, eigenes Slicing.
+**Not planned:** multiple users, sharing, built-in slicing.
 
-## Browser
+## Browsers
 
-- Unterstützt werden Firefox, Safari, Chrome und Edge, auf Desktop und Handy.
-- Maßstab ist „Baseline Widely available“: Webfunktionen, die seit mindestens 30
-  Monaten in allen diesen Browsern vorhanden sind.
-- Schnittstellen, die es nur in einzelnen Browsern gibt, sind höchstens eine
-  Ergänzung. Jede Funktion muss auch ohne sie nutzbar sein.
-- Funktionen werden zur Laufzeit geprüft, nicht über den Browsernamen.
-- Die Playwright-Tests laufen in der CI mit Chromium, Firefox und WebKit. Ein Fehler in
-  einem davon zählt wie ein Fehler in allen.
-- WebKit in Playwright ist nicht ganz Safari. Vor einer Veröffentlichung wird die
-  3D-Ansicht zusätzlich in echtem Safari geprüft, auch auf dem iPhone.
+- Firefox, Safari, Chrome and Edge are supported, on desktop and mobile.
+- The benchmark is "Baseline Widely available": web features that have been present in all
+  of these browsers for at least 30 months.
+- Interfaces that exist only in some browsers are an enhancement at most. Every feature
+  must be usable without them.
+- Features are detected at runtime, not by browser name.
+- The Playwright tests run in CI with Chromium, Firefox and WebKit. A failure in one of
+  them counts as a failure in all.
+- WebKit in Playwright is not quite Safari. Before a release, the 3D view is also checked
+  in real Safari, including on an iPhone.
 
-## Sprachen und Dark Mode
+## Languages and dark mode
 
-- Alle Texte der Oberfläche liegen in `src/lib/i18n.ts`. Fehlt eine Übersetzung,
-  schlägt die Typprüfung fehl.
-- Der Server wählt die Sprache über `Accept-Language`. Eine Auswahl in der App hat
-  Vorrang und liegt in einem Cookie, gilt also je Browser. Beides funktioniert auch ohne
-  JavaScript. Titel, Notizen und Tags werden nicht übersetzt.
-- Hell und Dunkel werden über `prefers-color-scheme` gesteuert. Wechselt das System,
-  wechselt die App ohne Neuladen.
-- Text erreicht in beiden Modi den Kontrast nach WCAG AA.
-- Die 3D-Ansicht folgt dem Modus ebenfalls. Selbst erzeugte Vorschaubilder haben einen
-  durchsichtigen Hintergrund und passen so zu beiden.
+- All interface texts live in `src/lib/i18n.ts`. A missing translation fails the type
+  check.
+- The server picks the language from `Accept-Language`. A choice made in the app takes
+  precedence and is stored in a cookie, so it applies per browser. Both work without
+  JavaScript. Titles, notes and tags are not translated.
+- Light and dark are controlled through `prefers-color-scheme`. When the system switches,
+  the app switches without a reload.
+- Text meets WCAG AA contrast in both modes.
+- The 3D view follows the mode as well. Preview images generated by the app have a
+  transparent background, so they fit both.
 
-## Betrieb mit Docker
+## Running with Docker
 
-- Ein Container, ein HTTP-Port, keine weiteren Dienste
-- Zwei Einbindungen, jeweils Docker-Volume oder fester Ordner: `/models` (Modelle,
-  lesen und schreiben) und `/data` (Datenbank und Vorschaubilder)
-- Ist `/models` nur lesend eingebunden, läuft die App trotzdem und blendet Upload und
-  „Neuer Ordner“ aus
-- Konfiguration nur über Umgebungsvariablen: Passwort, öffentliche Adresse,
-  Abstand der Läufe, maximale Uploadgröße
-- Läuft ohne root, mit einstellbarer Benutzer- und Gruppen-ID für die Volumes
-- Datenbank-Migrationen laufen beim Start automatisch
-- Healthcheck und Logs auf stdout
-- Eine einfache `compose.yaml` ohne Proxy liegt im Repo
-- Funktioniert direkt über HTTP im Heimnetz und hinter einem beliebigen Reverse
-  Proxy. Cookies und Formularschutz richten sich nach der öffentlichen Adresse.
+- One container, one HTTP port, no other services
+- Two mounts, each a Docker volume or a fixed folder: `/models` (models, read and write)
+  and `/data` (database and preview images)
+- If `/models` is mounted read-only, the app still runs and hides upload and "New folder"
+- Configuration only through environment variables: password, public address, scan
+  interval, maximum upload size
+- Runs without root, with a configurable user and group ID for the volumes
+- Database migrations run automatically at startup
+- Health check, and logs on stdout
+- A simple `compose.yaml` without a proxy is part of the repository
+- Works directly over HTTP in a home network and behind any reverse proxy. Cookies and
+  form protection follow the public address.
 
-## Einlesen des Ordners
+## Scanning the folder
 
-### Dateien und Ordner
+### Files and folders
 
-- Jede STL-, 3MF- oder STEP-Datei (`.step`, `.stp`) wird ein Modell, egal wie tief sie
-  liegt. Groß- und Kleinschreibung der Endung ist egal.
-- Der Titel kommt zunächst vom Dateinamen und ist in der App änderbar. Die Datei
-  selbst wird dabei nicht umbenannt.
-- Andere Dateitypen werden ignoriert.
+- Every STL, 3MF or STEP file (`.step`, `.stp`) becomes a model, no matter how deep it is
+  nested. The case of the extension does not matter.
+- The title initially comes from the file name and can be changed in the app. This does
+  not rename the file itself.
+- Other file types are ignored.
 
-### Erkennung von Änderungen
+### Detecting changes
 
-Die Prüfsumme wird nur neu berechnet, wenn Größe oder Änderungszeit abweichen.
+The checksum is only recalculated when the size or modification time differs.
 
-| Befund | Reaktion |
+| Finding | Reaction |
 |---|---|
-| Neuer Pfad, unbekannte Prüfsumme | Datei neu aufnehmen |
-| Neuer Pfad, gleiche Prüfsumme, alter Pfad fehlt | als verschoben behandeln, Metadaten behalten |
-| Neuer Pfad, gleiche Prüfsumme, alter Pfad existiert | als Duplikat anzeigen |
-| Gleicher Pfad, andere Prüfsumme | Inhalt geändert: Abmessungen und Vorschaubild erneuern |
-| Pfad fehlt | als fehlend markieren, Metadaten nicht löschen |
+| New path, unknown checksum | Add the file |
+| New path, same checksum, old path is missing | Treat as moved, keep the metadata |
+| New path, same checksum, old path exists | Show as a duplicate |
+| Same path, different checksum | Content changed: renew dimensions and preview image |
+| Path is missing | Mark as missing, do not delete the metadata |
 
-- Wird ein Ordner umbenannt, gelten seine Dateien als verschoben und behalten ihre
-  Metadaten.
-- Ist der Wurzelordner nicht erreichbar, oder leer, obwohl schon Dateien bekannt sind,
-  bricht der Lauf ab. Ein nicht eingebundenes Laufwerk darf nicht alle Modelle als
-  fehlend markieren.
-- Dateien, deren Größe sich noch ändert, werden erst beim nächsten Lauf gelesen.
-- Regelmäßige Läufe statt reiner Dateiüberwachung, weil Netzlaufwerke Änderungen
-  oft nicht zuverlässig melden.
+- When a folder is renamed, its files count as moved and keep their metadata.
+- If the root folder is unreachable, or empty although files are already known, the scan
+  is aborted. A drive that is not mounted must not mark all models as missing.
+- Files whose size is still changing are not read until the next scan.
+- Regular scans instead of file watching alone, because network drives often do not report
+  changes reliably.
 
-### Vorschaubilder
+### Preview images
 
-1. Eingebettetes Vorschaubild aus der 3MF-Datei, falls vorhanden
-2. Sonst erzeugt der Browser das Bild beim ersten Öffnen und speichert es auf dem
-   Server
-3. Ein Knopf „Fehlende Vorschaubilder erzeugen“ arbeitet den Rest im geöffneten
-   Browser ab
+1. The preview image embedded in the 3MF file, if there is one
+2. Otherwise the browser generates the image when the model is first opened and stores it
+   on the server
+3. A "Generate missing previews" button works through the rest in the open browser
 
-### STEP-Dateien
+### STEP files
 
-- STEP beschreibt exakte Flächen statt Dreiecke. Für die Anzeige rechnet der Browser
-  die Datei mit `occt-wasm` (OpenCascade 8 als WebAssembly) in ein Dreiecksnetz um.
-  Die Originaldatei bleibt unverändert.
-- Die Umrechnung läuft in einem Web Worker, damit die Oberfläche bedienbar bleibt.
-- Die Bibliothek (rund 7 MB mit gzip, laut Projekt 4,5 MB mit Brotli) wird erst geladen, wenn eine STEP-Datei
-  geöffnet wird, und von der App selbst ausgeliefert.
-- Abmessungen und Vorschaubild entstehen nach der Umrechnung im Browser.
-- Nötig sind Chrome oder Edge ab 114, Firefox ab 121 oder Safari ab 17.2. In älteren
-  Browsern fehlt nur die STEP-Ansicht.
-- Lässt sich eine Datei nicht umrechnen, bleibt sie auffindbar und herunterladbar.
+- STEP describes exact surfaces instead of triangles. For display, the browser converts
+  the file into a triangle mesh with `occt-wasm` (OpenCascade 8 as WebAssembly). The
+  original file stays unchanged.
+- The conversion runs in a web worker so that the interface stays responsive.
+- The library (about 7 MB with gzip, 4.5 MB with Brotli according to the project) is only
+  loaded when a STEP file is opened, and is served by the app itself.
+- Dimensions and preview image are created in the browser after the conversion.
+- It requires Chrome or Edge 114, Firefox 121 or Safari 17.2, or later. In older browsers
+  only the STEP view is missing.
+- If a file cannot be converted, it can still be found and downloaded.
 
-## Ordner anlegen und hochladen
+## Creating folders and uploading
 
-- Erlaubt sind STL, 3MF und STEP bis zur eingestellten Größe.
-- Existiert der Name schon, wird nichts überschrieben. Die App schlägt einen freien
-  Namen vor.
-- Ist derselbe Inhalt schon vorhanden, weist die App auf den Fundort hin.
-- Uploads werden gestreamt, zuerst unter einem temporären Namen gespeichert und erst
-  am Ende umbenannt. Das Einlesen ignoriert temporäre Dateien.
-- Namen und Pfade werden geprüft. Kein Zugriff führt aus `/models` hinaus, auch nicht
-  über symbolische Links.
-- Neue Dateien erscheinen sofort, ohne auf den nächsten Lauf zu warten.
+- STL, 3MF and STEP are allowed, up to the configured size.
+- If the name already exists, nothing is overwritten. The app suggests a free name.
+- If the same content already exists, the app points to where it is.
+- Uploads are streamed, stored under a temporary name first and renamed only at the end.
+  Scanning ignores temporary files.
+- Names and paths are validated. No access leads outside `/models`, not even through
+  symbolic links.
+- New files appear immediately, without waiting for the next scan.
 
-## Datenmodell
+## Data model
 
-- `folders`: relativer Pfad, übergeordneter Ordner
-- `models`: Ordner, relativer Pfad, Format, Größe, Änderungszeit, Prüfsumme,
-  Abmessungen, Vorschaubild, Titel, Notizen, Quelle, Lizenz, fehlend seit, Zeitstempel
+- `folders`: relative path, parent folder
+- `models`: folder, relative path, format, size, modification time, checksum, dimensions,
+  preview image, title, notes, source, license, missing since, timestamps
 - `tags`, `model_tags`
-- `scans`: Beginn, Ende, Ergebnis, Fehler
+- `scans`: start, end, result, errors
 
-## Schritte
+## Steps
 
-1. **Grundgerüst:** SvelteKit, Datenbank, Login, Dockerfile, `compose.yaml`, CI.
-   Fertig, wenn `docker compose up` die App startet, der Login funktioniert und die
-   CI das Image baut, startet und in Chromium, Firefox und WebKit testet.
-2. **Einlesen und Ordneransicht:** Änderungserkennung, Ordnerbaum, Download.
-   Fertig, wenn jede Zeile der Tabelle oben durch einen Test abgedeckt ist.
-3. **Hinzufügen:** Ordner anlegen, Upload.
-   Fertig, wenn Tests Namenskonflikte, abgebrochene Uploads und Pfade außerhalb von
-   `/models` abdecken.
-4. **3D-Ansicht:** Viewer für STL und 3MF, danach STEP, Abmessungen, Vorschaubilder.
-   Fertig, wenn alle drei Formate in allen drei Test-Browsern mit richtigen Abmessungen erscheinen und auch sehr
-   große echte Dateien benutzbar sind.
-5. **Finden:** Galerie, Tags, Suche, Filter, Metadaten bearbeiten.
-6. **Feinschliff:** Handy-Ansicht, Ansicht für fehlende Dateien und Duplikate,
-   Backup-Anleitung.
+1. **Skeleton:** SvelteKit, database, sign-in, Dockerfile, `compose.yaml`, CI.
+   Done when `docker compose up` starts the app, sign-in works, and CI builds and starts
+   the image and tests it in Chromium, Firefox and WebKit.
+2. **Scanning and folder view:** change detection, folder tree, download.
+   Done when every row of the table above is covered by a test.
+3. **Adding:** create folders, upload.
+   Done when tests cover name conflicts, aborted uploads and paths outside `/models`.
+4. **3D view:** viewer for STL and 3MF, then STEP, dimensions, preview images.
+   Done when all three formats appear with correct dimensions in all three test browsers
+   and even very large real files are usable.
+5. **Finding:** gallery, tags, search, filters, editing metadata.
+6. **Polish:** mobile layout, view for missing files and duplicates, backup guide.
 
-## Risiken
+## Risks
 
-- **Große Dateien im Browser:** in Schritt 4 mit echten Dateien testen, notfalls
-  erst auf Klick laden.
-- **Komplexe STEP-Dateien:** Die Umrechnung kann lange dauern und viel Speicher
-  brauchen. Mit echten Dateien testen; notfalls das Ergebnis in `/data` ablegen.
-- **`occt-wasm` hängt an einer Person** und bringt häufig neue Hauptversionen. Version
-  festschreiben und hinter einer eigenen Schnittstelle kapseln, damit ein Wechsel
-  möglich bleibt.
-- **Lizenz:** Der OpenCascade-Teil steht unter LGPL-2.1 mit Ausnahme. Lizenztexte und
-  Quellenhinweis mitliefern.
-- **Schreibrechte im eingebundenen Ordner:** beim Start prüfen und verständlich melden.
-- **Erster Lauf bei großen Sammlungen:** im Hintergrund mit Fortschrittsanzeige.
+- **Large files in the browser:** test with real files in step 4; if necessary, load only
+  on click.
+- **Complex STEP files:** the conversion can take a long time and need a lot of memory.
+  Test with real files; if necessary, store the result in `/data`.
+- **`occt-wasm` depends on one person** and often releases new major versions. Pin the
+  version and wrap it behind our own interface so that switching stays possible.
+- **License:** the OpenCascade part is under LGPL-2.1 with an exception. Ship the license
+  texts and the source notice.
+- **Write permissions in the mounted folder:** check at startup and report clearly.
+- **First scan of large collections:** run in the background with a progress display.

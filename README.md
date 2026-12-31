@@ -1,6 +1,6 @@
 # Benchytheca
 
-A self-hosted library for 3D printing models. The planned features and steps are described in [PLAN.md](PLAN.md) (in German).
+A self-hosted library for 3D printing models. The planned features and steps are described in [PLAN.md](PLAN.md).
 
 **Status:** step 1, the app skeleton. You can sign in, but models are not scanned yet.
 
