@@ -35,6 +35,39 @@ const de = {
 			'Der Modellordner ist leer, obwohl schon Modelle bekannt sind. Ist das Laufwerk eingebunden? Es wurde nichts geändert.',
 		unexpected: 'Beim Einlesen ist ein Fehler aufgetreten. Details stehen im Log.'
 	},
+	newFolder: 'Neuer Ordner',
+	create: 'Anlegen',
+	upload: 'Modelle hochladen',
+	uploadHint: 'oder Dateien hierher ziehen (STL, 3MF, STEP)',
+	uploadNeedsScript: 'Zum Hochladen muss JavaScript eingeschaltet sein.',
+	uploads: 'Uploads',
+	uploadWaiting: 'Wartet …',
+	uploadRunning: 'Wird hochgeladen …',
+	uploadChecking: 'Wird geprüft …',
+	uploadDone: 'Gespeichert',
+	uploadRenamed: 'Unter diesem Namen speichern',
+	uploadAnyway: 'Trotzdem speichern',
+	newName: 'Neuer Name',
+	cancel: 'Abbrechen',
+	dismiss: 'Ausblenden',
+	tryAgain: 'Erneut versuchen',
+	addErrors: {
+		format: 'Nur STL-, 3MF- und STEP-Dateien können hochgeladen werden.',
+		empty: 'Die Datei ist leer.',
+		tooLarge: 'Die Datei ist größer als erlaubt.',
+		exists: 'Diesen Namen gibt es hier schon. Es wurde nichts überschrieben.',
+		duplicate: 'Diese Datei ist schon vorhanden und wurde nicht noch einmal gespeichert:',
+		invalidName: 'Dieser Name ist nicht möglich. Er darf nicht mit einem Punkt beginnen.',
+		folderGone: 'Diesen Ordner gibt es nicht mehr.',
+		notWritable: 'Die App darf in diesen Ordner nicht schreiben.',
+		noSpace: 'Der Speicherplatz reicht nicht aus.',
+		unavailable:
+			'Der Modellordner ist leer, obwohl schon Modelle bekannt sind. Ist das Laufwerk eingebunden?',
+		incomplete: 'Die Datei ist nicht vollständig angekommen.',
+		connection: 'Die Verbindung wurde unterbrochen, oder die Datei ist nicht lesbar.',
+		signedOut: 'Du bist nicht mehr angemeldet. Bitte lade die Seite neu.',
+		unexpected: 'Etwas ist schiefgelaufen. Details stehen im Log.'
+	},
 	notFound: 'Diese Seite gibt es nicht.',
 	somethingWrong: 'Etwas ist schiefgelaufen.',
 	backToStart: 'Zur Übersicht'
@@ -79,10 +112,46 @@ const en: Messages = {
 			'The model folder is empty although models are known. Is the drive mounted? Nothing was changed.',
 		unexpected: 'Scanning failed. See the log for details.'
 	},
+	newFolder: 'New folder',
+	create: 'Create',
+	upload: 'Upload models',
+	uploadHint: 'or drop files here (STL, 3MF, STEP)',
+	uploadNeedsScript: 'Uploading requires JavaScript.',
+	uploads: 'Uploads',
+	uploadWaiting: 'Waiting …',
+	uploadRunning: 'Uploading …',
+	uploadChecking: 'Checking …',
+	uploadDone: 'Saved',
+	uploadRenamed: 'Save under this name',
+	uploadAnyway: 'Save anyway',
+	newName: 'New name',
+	cancel: 'Cancel',
+	dismiss: 'Dismiss',
+	tryAgain: 'Try again',
+	addErrors: {
+		format: 'Only STL, 3MF and STEP files can be uploaded.',
+		empty: 'The file is empty.',
+		tooLarge: 'The file is larger than allowed.',
+		exists: 'This name is already taken here. Nothing was overwritten.',
+		duplicate: 'This file is already in the library and was not saved again:',
+		invalidName: 'This name is not possible. It must not start with a dot.',
+		folderGone: 'This folder no longer exists.',
+		notWritable: 'The app is not allowed to write to this folder.',
+		noSpace: 'There is not enough storage space.',
+		unavailable: 'The model folder is empty although models are known. Is the drive mounted?',
+		incomplete: 'The file did not arrive completely.',
+		connection: 'The connection was interrupted, or the file cannot be read.',
+		signedOut: 'You are no longer signed in. Please reload the page.',
+		unexpected: 'Something went wrong. See the log for details.'
+	},
 	notFound: 'This page does not exist.',
 	somethingWrong: 'Something went wrong.',
 	backToStart: 'Back to the start'
 };
+
+export type UploadErrorCode = keyof Messages['addErrors'];
+/** Those the server reports, the others arise in the browser */
+export type AddErrorCode = Exclude<UploadErrorCode, 'connection' | 'signedOut' | 'unexpected'>;
 
 export const messages = { de, en };
 export type Locale = keyof typeof messages;

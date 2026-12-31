@@ -1,10 +1,18 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { and, count, eq, isNotNull } from 'drizzle-orm';
-import { nameOf, parentOf } from '#lib/paths.ts';
+import { count, eq } from 'drizzle-orm';
+import { parentOf } from '#lib/paths.ts';
 import type { Db } from '../db/index.ts';
 import { folders, models } from '../db/schema.ts';
-import { formatOf, openFile, statFile, walk, type DiskContents, type FileStats } from './walk.ts';
+import { storeModel } from './records.ts';
+import {
+	openFile,
+	removeLeftovers,
+	statFile,
+	walk,
+	type DiskContents,
+	type FileStats
+} from './walk.ts';
 
 export class ScanError extends Error {
 	constructor(
@@ -21,6 +29,8 @@ export interface ScanOptions {
 	signal?: AbortSignal;
 	/** How long the size of a recently changed file has to stay the same */
 	settleMs?: number;
+	/** Paths the app itself adds while the scan is running, which may have passed them already */
+	addedMeanwhile?: ReadonlySet<string>;
 	onProgress?: (done: number, total: number) => void;
 }
 
@@ -37,9 +47,9 @@ const RECENT_MS = 60_000;
 
 const sameStats = (a: FileStats, b: FileStats) => a.size === b.size && a.mtime === b.mtime;
 
-/** Brings the database in line with the model folder. Only reads from the folder. */
+/** Brings the database in line with the model folder. Never changes a model or folder. */
 export async function scanLibrary(options: ScanOptions): Promise<ScanResult> {
-	const { db, root, signal, settleMs = 1000, onProgress } = options;
+	const { db, root, signal, settleMs = 1000, addedMeanwhile, onProgress } = options;
 
 	let disk: DiskContents;
 	try {
@@ -49,17 +59,18 @@ export async function scanLibrary(options: ScanOptions): Promise<ScanResult> {
 		throw new ScanError('rootUnreachable', { cause });
 	}
 	// An unmounted drive looks like an empty folder
-	if (disk.rootEmpty && db.select({ n: count() }).from(models).get()!.n > 0) {
-		throw new ScanError('rootEmpty');
-	}
+	if (disk.rootEmpty && !addedMeanwhile?.size && hasModels(db)) throw new ScanError('rootEmpty');
 
-	const folderIds = syncFolders(db, disk);
+	await removeLeftovers(root, disk.temporary);
+	const mayBeGone = (path: string) => !addedMeanwhile?.has(path) && !isHidden(path, disk);
+
+	const folderIds = syncFolders(db, disk, mayBeGone);
 	const result: ScanResult = {
 		added: 0,
 		moved: 0,
 		changed: 0,
 		// Before anything is read, so that a new path can be matched with the file that moved there
-		missing: markMissing(db, disk),
+		missing: markMissing(db, disk, mayBeGone),
 		unreadable: disk.unreadable.size,
 		unsettled: 0
 	};
@@ -75,7 +86,7 @@ export async function scanLibrary(options: ScanOptions): Promise<ScanResult> {
 		try {
 			const checksum = await readChecksum(root, path, stats, signal);
 			if (checksum) {
-				const outcome = store(db, folderIds, path, stats, checksum);
+				const outcome = storeModel(db, folderIds.get(parentOf(path))!, path, stats, checksum);
 				if (outcome !== 'touched') result[outcome]++;
 			} else {
 				result.unsettled++;
@@ -92,6 +103,10 @@ export async function scanLibrary(options: ScanOptions): Promise<ScanResult> {
 	return result;
 }
 
+export function hasModels(db: Db): boolean {
+	return db.select({ n: count() }).from(models).get()!.n > 0;
+}
+
 /** Whether the scan could not see if `path` still exists */
 function isHidden(path: string, { unreadable }: DiskContents): boolean {
 	if (unreadable.size === 0) return false;
@@ -99,7 +114,11 @@ function isHidden(path: string, { unreadable }: DiskContents): boolean {
 	return false;
 }
 
-function syncFolders(db: Db, disk: DiskContents): Map<string, number> {
+function syncFolders(
+	db: Db,
+	disk: DiskContents,
+	mayBeGone: (path: string) => boolean
+): Map<string, number> {
 	return db.transaction((tx) => {
 		const ids = new Map(
 			tx
@@ -110,7 +129,7 @@ function syncFolders(db: Db, disk: DiskContents): Map<string, number> {
 		);
 		const present = new Set(disk.folders);
 		for (const [path, id] of ids) {
-			if (!present.has(path) && !isHidden(path, disk)) {
+			if (!present.has(path) && mayBeGone(path)) {
 				tx.delete(folders).where(eq(folders.id, id)).run();
 				ids.delete(path);
 			}
@@ -126,12 +145,12 @@ function syncFolders(db: Db, disk: DiskContents): Map<string, number> {
 }
 
 /** Returns the number of files that newly went missing */
-function markMissing(db: Db, disk: DiskContents): number {
+function markMissing(db: Db, disk: DiskContents, mayBeGone: (path: string) => boolean): number {
 	const missingSince = new Date();
 	return db.transaction((tx) => {
 		let missing = 0;
 		for (const model of tx.select().from(models).all()) {
-			if (model.missingSince || disk.files.has(model.path) || isHidden(model.path, disk)) continue;
+			if (model.missingSince || disk.files.has(model.path) || !mayBeGone(model.path)) continue;
 			tx.update(models).set({ missingSince }).where(eq(models.id, model.id)).run();
 			missing++;
 		}
@@ -179,44 +198,4 @@ async function readChecksum(
 		hash.update(chunk);
 	}
 	return sameStats(await statFile(root, path), expected) ? hash.digest('hex') : undefined;
-}
-
-function store(
-	db: Db,
-	folderIds: Map<string, number>,
-	path: string,
-	stats: FileStats,
-	checksum: string
-): 'added' | 'moved' | 'changed' | 'touched' {
-	const values = {
-		...stats,
-		path,
-		checksum,
-		folderId: folderIds.get(parentOf(path))!,
-		format: formatOf(path)!,
-		missingSince: null
-	};
-	return db.transaction((tx) => {
-		const known = tx.select().from(models).where(eq(models.path, path)).get();
-		if (known) {
-			tx.update(models).set(values).where(eq(models.id, known.id)).run();
-			return known.checksum === checksum ? 'touched' : 'changed';
-		}
-
-		const candidates = tx
-			.select()
-			.from(models)
-			.where(and(eq(models.checksum, checksum), isNotNull(models.missingSince)))
-			.orderBy(models.missingSince)
-			.all();
-		const moved =
-			candidates.findLast((model) => nameOf(model.path) === nameOf(path)) ?? candidates.at(-1);
-		if (moved) {
-			tx.update(models).set(values).where(eq(models.id, moved.id)).run();
-			return 'moved';
-		}
-
-		tx.insert(models).values(values).run();
-		return 'added';
-	});
 }

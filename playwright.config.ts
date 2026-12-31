@@ -5,6 +5,7 @@ const external = process.env.BASE_URL;
 
 export default defineConfig({
 	testDir: 'e2e',
+	globalSetup: './e2e/setup.ts',
 	forbidOnly: !!process.env.CI,
 	reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
 	use: {
@@ -20,7 +21,7 @@ export default defineConfig({
 	webServer: external
 		? undefined
 		: {
-				command: 'mkdir -p test-data/models && npm run build && node build',
+				command: 'mkdir -p test-data/models && npm run build && node server.js',
 				url: 'http://localhost:4173/healthz',
 				env: {
 					PORT: '4173',

@@ -10,6 +10,7 @@ services:
       PASSWORD: ${PASSWORD:?please set it in the .env file}
       ORIGIN: ${ORIGIN:-http://localhost:${PORT:-3000}}
       SCAN_INTERVAL: ${SCAN_INTERVAL:-15}
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-2000}
     volumes:
       - ${MODELS_PATH:?please set it in the .env file}:/models
       - data:/data

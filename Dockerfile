@@ -12,6 +12,7 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/build ./build
+COPY --from=build /app/server.js ./
 # World-writable so that a fresh named volume works with any PUID/PGID
 RUN mkdir -m 0777 /data && mkdir /models
 USER node
@@ -19,4 +20,4 @@ EXPOSE 3000
 VOLUME /data
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --start-interval=1s \
 	CMD ["node", "-e", "fetch(`http://127.0.0.1:${process.env.PORT}/healthz`).then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
-CMD ["node", "build"]
+CMD ["node", "server.js"]

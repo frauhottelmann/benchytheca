@@ -1,7 +1,9 @@
-import { error } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
+import { folderHref } from '#lib/paths.ts';
 import { app } from '#lib/server/app.ts';
+import { AddError, createFolder } from '#lib/server/library/add.ts';
 import { viewFolder, type FolderView } from '#lib/server/library/browse.ts';
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
 const EMPTY: FolderView = { tree: [], subfolders: [], models: [] };
 
@@ -11,10 +13,11 @@ export const load: PageServerLoad = ({ params, locals }) => {
 	const view = viewFolder(db, params.path, locals.locale) ?? (params.path ? undefined : EMPTY);
 	if (!view) error(404);
 
-	const { running, progress, last } = scanner.status();
+	const { running, progress, last, writable } = scanner.status();
 	return {
 		path: params.path,
 		...view,
+		writable,
 		scan: {
 			running,
 			progress,
@@ -26,4 +29,19 @@ export const load: PageServerLoad = ({ params, locals }) => {
 			}
 		}
 	};
+};
+
+export const actions: Actions = {
+	createFolder: async ({ params, request }) => {
+		const name = String((await request.formData()).get('name') ?? '');
+		let path;
+		try {
+			path = await createFolder(app(), params.path, name);
+		} catch (error) {
+			if (!(error instanceof AddError)) throw error;
+			if (error.cause) console.warn('Folder not created:', error.cause);
+			return fail(400, { error: error.code, name: error.details.suggestion ?? name });
+		}
+		redirect(303, folderHref(path));
+	}
 };

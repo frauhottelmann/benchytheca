@@ -1,10 +1,15 @@
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 import { dev } from '$app/env';
 import { isLocale, LOCALE_COOKIE, pickLocale } from '#lib/i18n.ts';
 import { app, startApp, stopApp } from '#lib/server/app.ts';
 import { SESSION_COOKIE } from '#lib/server/auth.ts';
 import { ConfigError, readConfig } from '#lib/server/config.ts';
+
+/** Far more than any form of the app needs. Uploads have their own limit. */
+const MAX_FORM_BYTES = 512 * 1024;
+
+const UPLOAD_ROUTE = '/upload/[...path]';
 
 const PUBLIC_ROUTES = new Set(['/login', '/healthz', '/language']);
 
@@ -13,9 +18,9 @@ export const init: ServerInit = () => {
 		startApp(readConfig(process.env, { requireOrigin: !dev }));
 		// Emitted by the Node adapter once all requests are finished
 		process.once('sveltekit:shutdown' as never, stopApp);
-	} catch (error) {
-		if (!(error instanceof ConfigError)) throw error;
-		console.error(`Startup aborted: ${error.message}`);
+	} catch (cause) {
+		if (!(cause instanceof ConfigError)) throw cause;
+		console.error(`Startup aborted: ${cause.message}`);
 		process.exit(1);
 	}
 };
@@ -29,6 +34,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	if (!event.locals.authenticated && !PUBLIC_ROUTES.has(event.route.id ?? '')) {
 		redirect(303, '/login');
+	}
+
+	if (event.request.body && event.route.id !== UPLOAD_ROUTE) {
+		// Node makes sure that the body is not longer than announced
+		const length = event.request.headers.get('content-length');
+		if (length === null) error(411);
+		if (Number(length) > MAX_FORM_BYTES) error(413);
 	}
 
 	const response = await resolve(event, {

@@ -62,7 +62,8 @@ export function viewFolder(db: Db, path: string, locale: Locale): FolderView | u
 	};
 }
 
-function findCopies(db: Db, checksum: string, except: string): string[] {
+/** Paths of all models with this content that are not missing */
+export function findCopies(db: Db, checksum: string, except?: string): string[] {
 	return db
 		.select({ path: models.path })
 		.from(models)

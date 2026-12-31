@@ -1,12 +1,14 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import FolderTree from '#lib/FolderTree.svelte';
 	import { formatSize } from '#lib/format.ts';
 	import { messages } from '#lib/i18n.ts';
 	import { folderHref, nameOf, parentOf, withAncestors, zipHref } from '#lib/paths.ts';
 	import ScanStatus from '#lib/ScanStatus.svelte';
+	import Upload from '#lib/Upload.svelte';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	const t = $derived(messages[data.locale]);
 	const title = $derived(nameOf(data.path) || t.models);
 </script>
@@ -40,6 +42,29 @@
 				<a href={zipHref(data.path)} download>{t.downloadFolder}</a>
 			{/if}
 		</div>
+
+		{#if data.writable}
+			<Upload locale={data.locale} folder={data.path} />
+			{#key data.path}
+				<details open={form !== null && form !== undefined}>
+					<summary>{t.newFolder}</summary>
+					<form method="POST" action="?/createFolder" {@attach enhance()}>
+						<input
+							name="name"
+							value={form?.name}
+							aria-label={t.name}
+							aria-describedby={form ? 'folder-error' : undefined}
+							autocomplete="off"
+							required
+						/>
+						<button>{t.create}</button>
+					</form>
+					{#if form}
+						<p id="folder-error" role="alert">{t.addErrors[form.error]}</p>
+					{/if}
+				</details>
+			{/key}
+		{/if}
 
 		{#if data.subfolders.length}
 			<ul class="subfolders" aria-label={t.folders}>
@@ -164,6 +189,22 @@
 		content: '/' / '';
 		margin: 0 0.5rem;
 		color: var(--muted);
+	}
+
+	summary {
+		padding: 0.5rem 0;
+		cursor: pointer;
+	}
+
+	details form {
+		display: flex;
+		gap: 0.5rem;
+		max-width: 30rem;
+	}
+
+	details p {
+		margin: 0.5rem 0 0;
+		color: var(--danger);
 	}
 
 	.subfolders {

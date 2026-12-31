@@ -143,12 +143,16 @@ The checksum is only recalculated when the size or modification time differs.
 
 - STL, 3MF and STEP are allowed, up to the configured size.
 - If the name already exists, nothing is overwritten. The app suggests a free name.
-- If the same content already exists, the app points to where it is.
+- If the same content already exists, the app points to where it is and stores another copy
+  only when asked to.
 - Uploads are streamed, stored under a temporary name first and renamed only at the end.
-  Scanning ignores temporary files.
+  Scanning ignores temporary files, and removes those left behind by a crash after a day.
 - Names and paths are validated. No access leads outside `/models`, not even through
   symbolic links.
 - New files appear immediately, without waiting for the next scan.
+- Nothing is added while the model folder is empty although models are known, because the
+  drive is probably not mounted.
+- Creating folders works without JavaScript, uploading requires it.
 
 ## Data model
 
@@ -183,5 +187,6 @@ The checksum is only recalculated when the size or modification time differs.
   version and wrap it behind our own interface so that switching stays possible.
 - **License:** the OpenCascade part is under LGPL-2.1 with an exception. Ship the license
   texts and the source notice.
-- **Write permissions in the mounted folder:** check at startup and report clearly.
+- **Write permissions in the mounted folder:** check at startup and with every scan, and
+  report clearly in the log.
 - **First scan of large collections:** run in the background with a progress display.

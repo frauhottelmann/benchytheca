@@ -20,6 +20,15 @@ describe('readConfig', () => {
 		expect(() => read('-1')).toThrow(/SCAN_INTERVAL/);
 	});
 
+	it('reads MAX_UPLOAD_SIZE as megabytes', () => {
+		const read = (MAX_UPLOAD_SIZE?: string) =>
+			readConfig({ PASSWORD: 'x', MAX_UPLOAD_SIZE }, { requireOrigin: false }).maxUploadSize;
+		expect(read()).toBe(2_000_000_000);
+		expect(read('5')).toBe(5_000_000);
+		expect(() => read('0')).toThrow(/MAX_UPLOAD_SIZE/);
+		expect(() => read('5M')).toThrow(/MAX_UPLOAD_SIZE/);
+	});
+
 	it('uses DATA_DIR', () => {
 		const env = { PASSWORD: 'x', DATA_DIR: '/data' };
 		expect(readConfig(env, { requireOrigin: false }).dataDir).toBe('/data');

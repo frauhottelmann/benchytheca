@@ -6,6 +6,8 @@ export interface Config {
 	modelsDir: string;
 	/** Minutes between two scans, 0 for none */
 	scanInterval: number;
+	/** Bytes */
+	maxUploadSize: number;
 }
 
 /** A problem the person running the app can fix; shown without a stack trace. */
@@ -26,10 +28,15 @@ export function readConfig(env: NodeJS.ProcessEnv, options: { requireOrigin: boo
 	if (!(scanInterval >= 0 && scanInterval <= 30_000)) {
 		throw new ConfigError('SCAN_INTERVAL must be a number of minutes from 0 to 30000.');
 	}
+	const maxUploadSize = Number(env.MAX_UPLOAD_SIZE || 2000);
+	if (!(maxUploadSize > 0 && maxUploadSize <= 1_000_000)) {
+		throw new ConfigError('MAX_UPLOAD_SIZE must be a number of megabytes from 1 to 1000000.');
+	}
 	return {
 		password: env.PASSWORD,
 		dataDir: resolve(env.DATA_DIR || 'data'),
 		modelsDir: resolve(env.MODELS_DIR || 'models'),
-		scanInterval
+		scanInterval,
+		maxUploadSize: maxUploadSize * 1_000_000
 	};
 }

@@ -10,6 +10,7 @@ interface Services {
 	loginLimiter: LoginLimiter;
 	scanner: Scanner;
 	modelsDir: string;
+	maxUploadSize: number;
 }
 
 let services: Services | undefined;
@@ -24,7 +25,8 @@ export function startApp(config: Config): void {
 		auth: new Auth(db, config.password),
 		loginLimiter: new LoginLimiter(),
 		scanner,
-		modelsDir: config.modelsDir
+		modelsDir: config.modelsDir,
+		maxUploadSize: config.maxUploadSize
 	};
 	scanner.request();
 }

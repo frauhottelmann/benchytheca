@@ -2,7 +2,7 @@
 
 A self-hosted library for 3D printing models. The planned features and steps are described in [PLAN.md](PLAN.md).
 
-**Status:** steps 1 and 2. The app scans your model folder, shows its structure and lets you download files and folders. Uploads, the 3D view and search follow.
+**Status:** steps 1 to 3. The app scans your model folder, shows its structure, and lets you download files and folders, upload models and create folders. The 3D view and search follow.
 
 The interface is available in English and German. It follows the browser language unless you pick one in the app, and it follows the light or dark setting of your system.
 
@@ -26,27 +26,35 @@ The app is then available at the address you set as `ORIGIN`, by default <http:/
 
 ### Settings
 
-| Variable        | Meaning                                                                          |
-| --------------- | -------------------------------------------------------------------------------- |
-| `PASSWORD`      | Password for signing in. Changing it ends all existing sessions.                 |
-| `MODELS_PATH`   | Folder with the models on the host                                               |
-| `ORIGIN`        | Address in the browser, for example `http://192.168.1.10:3000`                   |
-| `SCAN_INTERVAL` | Minutes between two scans, 15 by default. 0 scans only at startup and on demand. |
-| `PORT`          | Port on the host                                                                 |
-| `PUID` / `PGID` | User and group the app runs as                                                   |
+| Variable          | Meaning                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| `PASSWORD`        | Password for signing in. Changing it ends all existing sessions.                        |
+| `MODELS_PATH`     | Folder with the models on the host                                                      |
+| `ORIGIN`          | Address in the browser, for example `http://192.168.1.10:3000`                          |
+| `SCAN_INTERVAL`   | Minutes between two scans, 15 by default. 0 scans only at startup and on demand.        |
+| `MAX_UPLOAD_SIZE` | Largest file that can be uploaded, in MB, 2000 by default                               |
+| `PORT`            | Port on the host                                                                        |
+| `PUID` / `PGID`   | User and group the app runs as. They need write access to the model folder for uploads. |
 
 The app keeps its database in the Docker volume `data`.
 
 ### How scanning works
 
-- The app shows STL, 3MF and STEP files (`.step`, `.stp`). It only reads from the model folder and never changes it.
+- The app shows STL, 3MF and STEP files (`.step`, `.stp`). It never overwrites, moves or deletes your files.
 - Moved and renamed files are recognized by their content. Files that disappear are marked as missing.
 - Hidden files and folders, system folders of NAS devices such as `@eaDir`, and symbolic links are ignored.
 - If the model folder is unreachable or suddenly empty, for example because a drive is not mounted, nothing is changed.
 
+### Uploading and creating folders
+
+- If a name is already taken, nothing is overwritten and the app suggests a free name.
+- If a file with the same content is already in the library, the app shows where it is. You can still save another copy.
+- Unfinished uploads are named `.benchytheca-upload-…`. The app removes them itself, after a crash with the first scan after a day.
+- If the app cannot write to the model folder, it hides uploads and new folders and says why in the log (`docker compose logs`). To turn both off on purpose, add `:ro` after `/models` in `compose.yaml`.
+
 ### Behind a reverse proxy
 
-You can use any proxy. Set `ORIGIN` to the public address, for example `https://models.example.com`.
+You can use any proxy. Set `ORIGIN` to the public address, for example `https://models.example.com`. Many proxies limit the size of uploads on their own, nginx for example to 1 MB (`client_max_body_size`).
 
 After ten wrong passwords, the app blocks an address for 15 minutes. Behind a proxy it only sees the address of the proxy, so the block applies to everyone. To avoid this, add the line `ADDRESS_HEADER: X-Forwarded-For` under `environment` in `compose.yaml`, but only if the app can be reached through the proxy alone.
 

@@ -1,5 +1,6 @@
 import { constants } from 'node:fs';
-import { lstat, open, readdir, realpath, type FileHandle } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { lstat, open, readdir, realpath, unlink, type FileHandle } from 'node:fs/promises';
 import { extname, join, sep } from 'node:path';
 
 export type ModelFormat = 'stl' | '3mf' | 'step';
@@ -14,6 +15,14 @@ const FORMATS: Record<string, ModelFormat> = {
 /** Folders that NAS systems create for their own use */
 const SYSTEM_FOLDERS = new Set(['@eaDir', '#recycle', '#snapshot', 'lost+found']);
 
+/** Whether the app shows files and folders with this name */
+export const isVisible = (name: string) => !name.startsWith('.') && !SYSTEM_FOLDERS.has(name);
+
+/** Uploads are written under such a name first. The dot hides them from scans. */
+export const temporaryName = () => `.benchytheca-upload-${randomUUID()}`;
+const TEMPORARY = /^\.benchytheca-upload-[0-9a-f-]{36}$/;
+const LEFTOVER_MS = 24 * 60 * 60_000;
+
 export function formatOf(name: string): ModelFormat | undefined {
 	return FORMATS[extname(name).toLowerCase()];
 }
@@ -27,6 +36,8 @@ export interface DiskContents {
 	/** Relative folder paths, parents before children, starting with '' */
 	folders: string[];
 	files: Map<string, FileStats>;
+	/** Files of uploads that are running or were cut off */
+	temporary: string[];
 	/** Paths that exist but could not be read. Nothing is known about what is below them. */
 	unreadable: Set<string>;
 	/** True when the root has no entries at all, hidden ones included */
@@ -43,6 +54,7 @@ export async function walk(root: string, signal?: AbortSignal): Promise<DiskCont
 	const contents: DiskContents = {
 		folders: [''],
 		files: new Map(),
+		temporary: [],
 		unreadable: new Set(),
 		rootEmpty: false
 	};
@@ -62,10 +74,11 @@ export async function walk(root: string, signal?: AbortSignal): Promise<DiskCont
 
 		await Promise.all(
 			entries.map(async (entry) => {
-				if (entry.name.startsWith('.')) return;
 				const path = folder ? `${folder}/${entry.name}` : entry.name;
+				if (entry.isFile() && TEMPORARY.test(entry.name)) contents.temporary.push(path);
+				if (!isVisible(entry.name)) return;
 				if (entry.isDirectory()) {
-					if (!SYSTEM_FOLDERS.has(entry.name)) contents.folders.push(path);
+					contents.folders.push(path);
 				} else if (entry.isFile() && formatOf(entry.name)) {
 					try {
 						contents.files.set(path, await statFile(root, path));
@@ -84,16 +97,40 @@ export async function statFile(root: string, path: string): Promise<FileStats> {
 	return { size: stats.size, mtime: Math.trunc(stats.mtimeMs) };
 }
 
+/** Removes files of uploads that a crash cut off. Running uploads change theirs all the time. */
+export async function removeLeftovers(root: string, paths: string[]): Promise<void> {
+	for (const path of paths) {
+		try {
+			const { mtime } = await statFile(root, path);
+			if (Date.now() - mtime > LEFTOVER_MS) await unlink(join(root, path));
+		} catch (error) {
+			if (!isNotFound(error)) console.warn(`Could not remove ${JSON.stringify(path)}:`, error);
+		}
+	}
+}
+
 /**
- * Opens a file below `root` for reading. Returns undefined when it is gone, or when any part of
- * the path is a symbolic link and could therefore lead outside.
+ * The absolute path of something that exists below `root`. Returns undefined when it is gone, or
+ * when any part of the path is a symbolic link or '..' and could therefore lead outside.
  */
-export async function openFile(root: string, path: string): Promise<FileHandle | undefined> {
+export async function locate(root: string, path: string): Promise<string | undefined> {
 	try {
+		const realRoot = await realpath(root);
 		// Joined by hand, because join() would resolve '..'
-		const expected = [await realpath(root), ...path.split('/')].join(sep);
-		if ((await realpath(join(root, path))) !== expected) return undefined;
-		return await open(join(root, path), constants.O_RDONLY | constants.O_NOFOLLOW);
+		const expected = path ? [realRoot, ...path.split('/')].join(sep) : realRoot;
+		return (await realpath(join(root, path))) === expected ? expected : undefined;
+	} catch (error) {
+		if (isNotFound(error)) return undefined;
+		throw error;
+	}
+}
+
+/** Opens a file below `root` for reading. Returns undefined in the same cases as `locate`. */
+export async function openFile(root: string, path: string): Promise<FileHandle | undefined> {
+	const located = await locate(root, path);
+	if (!located) return undefined;
+	try {
+		return await open(located, constants.O_RDONLY | constants.O_NOFOLLOW);
 	} catch (error) {
 		if (isNotFound(error)) return undefined;
 		throw error;

@@ -13,4 +13,5 @@ export function withAncestors(path: string): string[] {
 const encode = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 
 export const folderHref = (path: string) => (path ? `/folders/${encode(path)}` : '/folders');
+export const uploadHref = (path: string) => `/upload/${encode(path)}`;
 export const zipHref = (path: string) => (path ? `/download/${encode(path)}` : '/download');

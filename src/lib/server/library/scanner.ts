@@ -1,3 +1,5 @@
+import { constants } from 'node:fs';
+import { access } from 'node:fs/promises';
 import { desc, lt } from 'drizzle-orm';
 import type { Db } from '../db/index.ts';
 import { scans } from '../db/schema.ts';
@@ -10,6 +12,8 @@ export interface ScanStatus {
 	/** Undefined while the folders are still being listed */
 	progress?: { done: number; total: number };
 	last?: typeof scans.$inferSelect;
+	/** Whether folders and models can be added */
+	writable: boolean;
 }
 
 /** Runs one scan at a time: on request, and `intervalMinutes` after the previous one. */
@@ -18,6 +22,8 @@ export class Scanner {
 	private again = false;
 	private progress?: ScanStatus['progress'];
 	private timer?: NodeJS.Timeout;
+	private writable?: boolean;
+	private addedMeanwhile = new Set<string>();
 	private readonly stopping = new AbortController();
 
 	constructor(
@@ -47,11 +53,19 @@ export class Scanner {
 		});
 	}
 
+	/** To be called together with storing something the app has added itself */
+	noteAdded(path: string): void {
+		if (this.current) this.addedMeanwhile.add(path);
+	}
+
 	status(): ScanStatus {
+		const last = this.db.select().from(scans).orderBy(desc(scans.id)).limit(1).get();
+		const available = last?.error !== 'rootUnreachable' && last?.error !== 'rootEmpty';
 		return {
 			running: this.current !== undefined,
 			progress: this.progress,
-			last: this.db.select().from(scans).orderBy(desc(scans.id)).limit(1).get()
+			last,
+			writable: available && this.writable === true
 		};
 	}
 
@@ -63,11 +77,14 @@ export class Scanner {
 	private async run(): Promise<void> {
 		const startedAt = new Date();
 		const signal = this.stopping.signal;
+		this.addedMeanwhile = new Set();
+		await this.checkWritable();
 		try {
 			const result = await scanLibrary({
 				db: this.db,
 				root: this.root,
 				signal,
+				addedMeanwhile: this.addedMeanwhile,
 				onProgress: (done, total) => (this.progress = { done, total })
 			});
 			this.record({
@@ -86,6 +103,23 @@ export class Scanner {
 				finishedAt: new Date(),
 				error: error instanceof ScanError ? error.code : 'unexpected'
 			});
+		}
+	}
+
+	private async checkWritable(): Promise<void> {
+		const before = this.writable;
+		try {
+			await access(this.root, constants.W_OK);
+			this.writable = true;
+		} catch (error) {
+			this.writable = false;
+			if (before === false) return;
+			const { code } = error as NodeJS.ErrnoException;
+			const user = `${process.getuid?.()}:${process.getgid?.()}`;
+			console.warn(
+				`The app cannot write to the model folder (${code}, running as ${user}). ` +
+					'Uploads and new folders are turned off.'
+			);
 		}
 	}
 
