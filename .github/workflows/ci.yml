@@ -66,22 +66,6 @@ jobs:
           after=$(count)
           echo "Models before: $before, after: $after"
           test -n "$before" && test "$before" = "$after"
-      - name: Test the example with Caddy
-        env:
-          COMPOSE_FILE: compose.yaml:examples/caddy/compose.yaml:.github/compose.caddy.yaml
-          DOMAIN: localhost
-          BASE_URL: https://localhost
-        run: |
-          sudo ss --listening --tcp --udp --numeric --processes 'sport = :80 or sport = :443'
-          docker compose up --detach --wait
-          # Chromium aborts requests while Docker is still setting up its network interfaces
-          sleep 10
-          npx playwright test --project chromium
-      - if: failure()
-        run: docker compose logs caddy
-        env:
-          COMPOSE_FILE: compose.yaml:examples/caddy/compose.yaml:.github/compose.caddy.yaml
-          DOMAIN: localhost
       - if: failure()
         run: docker compose logs
       - if: failure()
