@@ -220,3 +220,7 @@ git push --follow-tags
 The app sends its licenses page at `/licenses`. It includes the notice and license texts for Open CASCADE Technology, which displays STEP files and is covered by the LGPL 2.1 with an exception.
 
 Run `npx playwright install` once before the browser tests. They create their own model files in `test-data/models`.
+
+## License
+
+Benchytheca is available under the [MIT License](LICENSE). The parts it is built on have their own licenses. The app shows those of the parts it sends to the browser under "Licenses".
