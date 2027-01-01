@@ -69,6 +69,8 @@ jobs:
           BASE_URL: https://localhost
         run: |
           docker compose up --detach --wait
+          # Chromium aborts requests while Docker is still setting up its network interfaces
+          sleep 10
           npx playwright test --project chromium
       - if: failure()
         run: docker compose logs caddy
