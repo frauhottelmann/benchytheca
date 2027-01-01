@@ -43,7 +43,7 @@ folders and models can also be added in the app.
 - Show duplicates and missing files
 
 **Later:** renaming, moving and deleting in the app, grouping several files into one
-object, print history, collections, "Open in slicer", a ready-made image to download.
+object, print history, collections, "Open in slicer".
 
 **Not planned:** multiple users, sharing, built-in slicing.
 
@@ -84,6 +84,8 @@ object, print history, collections, "Open in slicer", a ready-made image to down
 - Runs without root, with a configurable user and group ID for the volumes
 - Database migrations run automatically at startup
 - Health check, and logs on stdout
+- A tag such as `v1.2.3` publishes the image on `ghcr.io` for amd64 and arm64, after all
+  tests have passed
 - A simple `compose.yaml` without a proxy is part of the repository. `examples/caddy` adds
   Caddy with HTTPS to it.
 - Works directly over HTTP in a home network and behind any reverse proxy. Cookies and

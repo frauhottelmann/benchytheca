@@ -1,5 +1,7 @@
 services:
   benchytheca:
+    image: ghcr.io/frauhottelmann/benchytheca:${BENCHYTHECA_VERSION:-latest}
+    # Only used with --build, or if the image cannot be downloaded
     build: .
     restart: unless-stopped
     init: true

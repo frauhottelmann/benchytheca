@@ -1,9 +1,12 @@
-FROM node:26-slim AS build
+# Nothing in here depends on the architecture, so it does not have to be emulated
+FROM --platform=$BUILDPLATFORM node:26-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --ignore-scripts
 COPY . .
 RUN npm run build && npm prune --omit=dev --ignore-scripts
+# World-writable so that a fresh named volume works with any PUID/PGID
+RUN mkdir -p /folders/models && mkdir -m 0777 /folders/data
 
 FROM node:26-slim
 WORKDIR /app
@@ -13,8 +16,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/build ./build
 COPY --from=build /app/server.js ./
-# World-writable so that a fresh named volume works with any PUID/PGID
-RUN mkdir -m 0777 /data && mkdir /models
+COPY --from=build /folders /
 USER node
 EXPOSE 3000
 VOLUME /data

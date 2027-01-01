@@ -8,33 +8,42 @@ The interface is available in English and German. It follows the browser languag
 
 ## Run with Docker
 
-1. Create the configuration:
+The image is available for Intel and AMD processors and for 64-bit ARM, for example a Raspberry Pi.
+
+1. Create a folder for the app and download these two files into it. If you have cloned the repository, `cp .env.example .env` is enough.
 
    ```bash
-   cp .env.example .env
+   curl -fLO https://raw.githubusercontent.com/frauhottelmann/benchytheca/main/compose.yaml
+   ```
+
+   ```bash
+   curl -fL -o .env https://raw.githubusercontent.com/frauhottelmann/benchytheca/main/.env.example
    ```
 
 2. Set at least `PASSWORD`, `MODELS_PATH` and `ORIGIN` in `.env`. The model folder should already exist.
 
-3. Build and start the app:
+3. Start the app:
 
    ```bash
-   docker compose up --build --detach
+   docker compose up --detach
    ```
 
 The app is then available at the address you set as `ORIGIN`, by default <http://localhost:3000>.
 
+To build the image from the source code instead, clone the repository and run `docker compose up --build --detach`.
+
 ### Settings
 
-| Variable          | Meaning                                                                                 |
-| ----------------- | --------------------------------------------------------------------------------------- |
-| `PASSWORD`        | Password for signing in. Changing it ends all existing sessions.                        |
-| `MODELS_PATH`     | Folder with the models on the host                                                      |
-| `ORIGIN`          | Address in the browser, for example `http://192.168.1.10:3000`                          |
-| `SCAN_INTERVAL`   | Minutes between two scans, 15 by default. 0 scans only at startup and on demand.        |
-| `MAX_UPLOAD_SIZE` | Largest file that can be uploaded, in MB, 2000 by default                               |
-| `PORT`            | Port on the host                                                                        |
-| `PUID` / `PGID`   | User and group the app runs as. They need write access to the model folder for uploads. |
+| Variable              | Meaning                                                                                 |
+| --------------------- | --------------------------------------------------------------------------------------- |
+| `PASSWORD`            | Password for signing in. Changing it ends all existing sessions.                        |
+| `MODELS_PATH`         | Folder with the models on the host                                                      |
+| `ORIGIN`              | Address in the browser, for example `http://192.168.1.10:3000`                          |
+| `SCAN_INTERVAL`       | Minutes between two scans, 15 by default. 0 scans only at startup and on demand.        |
+| `MAX_UPLOAD_SIZE`     | Largest file that can be uploaded, in MB, 2000 by default                               |
+| `BENCHYTHECA_VERSION` | Version of the image, for example `1.2.3` or `1.2`, `latest` by default                 |
+| `PORT`                | Port on the host                                                                        |
+| `PUID` / `PGID`       | User and group the app runs as. They need write access to the model folder for uploads. |
 
 The app keeps its database in the Docker volume `data`.
 
@@ -80,17 +89,19 @@ After ten wrong passwords, the app blocks an address for 15 minutes. Behind a pr
 - ports 80 and 443, free on the computer and reachable from the internet, so that the certificate can be issued
 - Docker Compose 2.24.4 or later
 
-1. Add these lines to `.env`. On Windows, separate the two files with `;` instead of `:`.
+1. Unless you have cloned the repository, download [`compose.yaml`](examples/caddy/compose.yaml) and [`Caddyfile`](examples/caddy/Caddyfile) into a subfolder `examples/caddy`.
+
+2. Add these lines to `.env`. On Windows, separate the two files with `;` instead of `:`.
 
    ```bash
    COMPOSE_FILE=compose.yaml:examples/caddy/compose.yaml
    DOMAIN=models.example.com
    ```
 
-2. Start everything:
+3. Start everything:
 
    ```bash
-   docker compose up --build --detach
+   docker compose up --detach
    ```
 
 The app is then available at `https://models.example.com`. `ORIGIN` and `PORT` in `.env` no longer have an effect, as the app can only be reached through Caddy. The example also sets `ADDRESS_HEADER`, so wrong passwords only block the device they come from. All other commands in this README stay the same.
@@ -147,20 +158,30 @@ This also works on a new computer. Put the model folder and `.env` in place firs
 2. Replace the content of the volume with the backup. **This deletes the current database:**
 
    ```bash
-   docker compose run --build --rm -T benchytheca sh -c 'rm -rf /data/* && tar -C /data -xzf -' < benchytheca-backup.tar.gz
+   docker compose run --rm -T benchytheca sh -c 'rm -rf /data/* && tar -C /data -xzf -' < benchytheca-backup.tar.gz
    ```
 
 3. Start the app:
 
    ```bash
-   docker compose up --build --detach
+   docker compose up --detach
    ```
 
 The next scan compares the restored database with the model folder. Files that were moved since the backup are recognized by their content and keep their titles and tags.
 
 ### Updating
 
-Make a backup first, since an older version may not be able to read a database that a newer one has changed. Then get the new version and run `docker compose up --build --detach`.
+Make a backup first, since an older version may not be able to read a database that a newer one has changed. Then download the new version and restart the app:
+
+```bash
+docker compose pull
+```
+
+```bash
+docker compose up --detach
+```
+
+If you build the image yourself, run `git pull` and `docker compose up --build --detach` instead.
 
 ## Development
 
@@ -183,6 +204,18 @@ npm run dev
 | `npm test`            | Unit tests                                                      |
 | `npm run test:e2e`    | Browser tests in Chromium, Firefox and WebKit                   |
 | `npm run db:generate` | Create a migration after changing `src/lib/server/db/schema.ts` |
+
+### Publishing a version
+
+Set the version with `npm version`, which also creates the tag, and push both. GitHub then runs all tests and publishes the image on `ghcr.io`. After the very first time, check in the settings of the package that it is public.
+
+```bash
+npm version minor
+```
+
+```bash
+git push --follow-tags
+```
 
 The app sends its licenses page at `/licenses`. It includes the notice and license texts for Open CASCADE Technology, which displays STEP files and is covered by the LGPL 2.1 with an exception.
 
