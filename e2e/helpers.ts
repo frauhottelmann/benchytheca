@@ -21,7 +21,9 @@ export async function scan(page: Page) {
 			page.getByRole('button', { name: 'Jetzt einlesen' }).click({ timeout: 1000 })
 		]);
 	}).toPass();
-	// The page may still show the previous scan
-	await page.reload();
+	// The page may still show the previous scan. The redirect after the click can interrupt WebKit here.
+	await expect(async () => {
+		await page.reload();
+	}).toPass({ timeout: 10_000 });
 	await expect(page.getByText('Zuletzt eingelesen')).toBeVisible({ timeout: 20_000 });
 }
