@@ -103,6 +103,8 @@ test('narrows results down by folder, format and tag', async ({ page }) => {
 	await page.getByRole('link', { name: 'Als Galerie mit Unterordnern' }).click();
 	await expect(cards(page)).toHaveCount(1);
 	await page.getByRole('link', { name: 'Filter zurücksetzen' }).click();
+	// The heading was the same before
+	await expect(page.getByRole('link', { name: 'Filter zurücksetzen' })).toHaveCount(0);
 	await expect(page.getByRole('heading', { name: 'Alle Modelle' })).toBeVisible();
 
 	await search(page, `${word} gibtsnicht`);

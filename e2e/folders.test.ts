@@ -33,7 +33,9 @@ test('browses folders and downloads files', async ({ page }) => {
 		.getByRole('link', { name: folder })
 		.click();
 	await expect(page.getByRole('heading', { name: folder })).toBeVisible();
-	await expect(page.locator('tbody .name')).toHaveText(['teil2.stl', 'teil10.stl']);
+	await expect(page.locator('tbody .name')).toHaveText(['teil2.stl', 'teil10.stl'], {
+		useInnerText: true
+	});
 
 	await page.getByRole('main').getByRole('link', { name: 'Größe 100% #1?' }).click();
 	await expect(page.getByRole('heading', { name: 'Größe 100% #1?' })).toBeVisible();

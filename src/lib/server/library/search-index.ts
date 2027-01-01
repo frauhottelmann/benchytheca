@@ -20,9 +20,14 @@ export function indexModel(db: Db, id: number): void {
 		.map(({ name }) => name)
 		.join('\n');
 	const notes = `${model.notes}\n${model.source}`;
-	db.run(sql`DELETE FROM models_search WHERE rowid = ${id}`);
+	unindexModel(db, id);
 	db.run(sql`INSERT INTO models_search (rowid, title, path, tags, notes)
 		VALUES (${id}, ${fold(model.title ?? '')}, ${fold(model.path)}, ${fold(names)}, ${fold(notes)})`);
+}
+
+/** To be called when a model is deleted. */
+export function unindexModel(db: Db, id: number): void {
+	db.run(sql`DELETE FROM models_search WHERE rowid = ${id}`);
 }
 
 /** Adds what is not in the index yet, above all models from before there was an index. */

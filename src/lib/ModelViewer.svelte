@@ -138,7 +138,8 @@
 <style>
 	.viewer {
 		position: relative;
-		height: min(70vh, 40rem);
+		/* Leaves room beside the view for scrolling the page on phones */
+		height: min(70vh, 40rem, 110vw);
 		min-height: 18rem;
 		border: 1px solid var(--border);
 		border-radius: 0.375rem;

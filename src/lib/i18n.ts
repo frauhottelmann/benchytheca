@@ -132,6 +132,22 @@ const de = {
 		tagTooLong: 'Ein Tag darf höchstens 50 Zeichen haben.',
 		invalidSource: 'Die Quelle muss eine Webadresse sein.'
 	},
+	filesMissing: (n: number) => (n === 1 ? 'Eine Datei fehlt' : `${n} Dateien fehlen`),
+	filesDuplicated: (n: number) =>
+		n === 1 ? 'Eine Datei ist mehrfach vorhanden' : `${n} Dateien sind mehrfach vorhanden`,
+	missingFiles: 'Fehlende Dateien',
+	missingHint:
+		'Diese Dateien wurden beim letzten Einlesen nicht mehr gefunden. Tauchen sie wieder auf, auch an einem anderen Ort, sind ihre Angaben noch da. Entfernst du einen Eintrag, gehen Titel, Notizen und Tags verloren.',
+	missingSince: (when: string) => `Verschwunden: ${when}`,
+	nothingMissing: 'Es fehlen keine Dateien.',
+	described: 'Mit eigenen Angaben',
+	select: (name: string) => `${name} auswählen`,
+	selectAll: 'Alle wählen',
+	forget: 'Auswahl entfernen',
+	duplicates: 'Mehrfach vorhanden',
+	duplicatesHint: (size: string) =>
+		`Diese Dateien haben genau den gleichen Inhalt. Die Kopien belegen zusammen ${size}. Die App löscht keine Dateien, das machst du selbst im Modellordner.`,
+	noDuplicates: 'Keine Datei ist mehrfach vorhanden.',
 	notFound: 'Diese Seite gibt es nicht.',
 	somethingWrong: 'Etwas ist schiefgelaufen.',
 	backToStart: 'Zur Übersicht'
@@ -269,6 +285,21 @@ const en: Messages = {
 		tagTooLong: 'A tag can have 50 characters at most.',
 		invalidSource: 'The source must be a web address.'
 	},
+	filesMissing: (n) => (n === 1 ? 'One file is missing' : `${n} files are missing`),
+	filesDuplicated: (n) => (n === 1 ? 'One file has copies' : `${n} files have copies`),
+	missingFiles: 'Missing files',
+	missingHint:
+		'The last scan did not find these files any more. If they turn up again, even in another place, their details are still there. If you remove an entry, its title, notes and tags are lost.',
+	missingSince: (when) => `Disappeared: ${when}`,
+	nothingMissing: 'No files are missing.',
+	described: 'With its own details',
+	select: (name) => `Select ${name}`,
+	selectAll: 'Select all',
+	forget: 'Remove selected',
+	duplicates: 'Duplicates',
+	duplicatesHint: (size) =>
+		`These files have exactly the same content. The copies take up ${size} in total. The app does not delete files, you do that yourself in the model folder.`,
+	noDuplicates: 'There are no duplicates.',
 	notFound: 'This page does not exist.',
 	somethingWrong: 'Something went wrong.',
 	backToStart: 'Back to the start'

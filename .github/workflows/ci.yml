@@ -46,6 +46,22 @@ jobs:
       - run: printf 'PUID=%s\nPGID=%s\n' "$(id -u)" "$(id -g)" >> "$GITHUB_ENV"
       - run: docker compose up --build --detach --wait
       - run: xvfb-run npm run test:e2e
+      - name: Back up and restore with the commands from the README
+        run: |
+          count() {
+            docker compose exec -T benchytheca node -p \
+              "new (require('better-sqlite3'))('/data/benchytheca.db').prepare('SELECT count(*) || \' \' || max(id) FROM models').pluck().get()"
+          }
+          before=$(count)
+          docker compose stop
+          docker compose run --rm -T benchytheca sh -c 'cd /data && tar -czf - *' > benchytheca-backup.tar.gz
+          tar -tzf benchytheca-backup.tar.gz | grep -x benchytheca.db
+          docker compose down --volumes
+          docker compose run --build --rm -T benchytheca sh -c 'rm -rf /data/* && tar -C /data -xzf -' < benchytheca-backup.tar.gz
+          docker compose up --build --detach --wait
+          after=$(count)
+          echo "Models before: $before, after: $after"
+          test -n "$before" && test "$before" = "$after"
       - if: failure()
         run: docker compose logs
       - if: failure()

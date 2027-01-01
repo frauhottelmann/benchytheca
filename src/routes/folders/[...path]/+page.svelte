@@ -28,6 +28,16 @@
 
 	<main>
 		<ScanStatus locale={data.locale} scan={data.scan} />
+		{#if data.issues.missing || data.issues.duplicates}
+			<p class="links">
+				{#if data.issues.missing}
+					<a href="/missing">{t.filesMissing(data.issues.missing)}</a>
+				{/if}
+				{#if data.issues.duplicates}
+					<a href="/duplicates">{t.filesDuplicated(data.issues.duplicates)}</a>
+				{/if}
+			</p>
+		{/if}
 
 		{#if data.path}
 			<Breadcrumbs locale={data.locale} folder={parentOf(data.path)} />
@@ -82,8 +92,8 @@
 					<tr>
 						<th scope="col"><span class="visually-hidden">{t.preview}</span></th>
 						<th scope="col">{t.name}</th>
-						<th scope="col">{t.format}</th>
-						<th scope="col" class="number">{t.size}</th>
+						<th scope="col" class="wide">{t.format}</th>
+						<th scope="col" class="number wide">{t.size}</th>
 						<th scope="col"><span class="visually-hidden">{t.download}</span></th>
 					</tr>
 				</thead>
@@ -100,6 +110,9 @@
 								{#if model.title !== model.name}
 									<small>{model.name}</small>
 								{/if}
+								<small class="narrow">
+									{model.format.toUpperCase()}, {formatSize(model.size, data.locale)}
+								</small>
 								{#if model.copies.length}
 									<small>
 										{t.alsoIn}
@@ -109,8 +122,8 @@
 									</small>
 								{/if}
 							</td>
-							<td>{model.format.toUpperCase()}</td>
-							<td class="number">{formatSize(model.size, data.locale)}</td>
+							<td class="wide">{model.format.toUpperCase()}</td>
+							<td class="number wide">{formatSize(model.size, data.locale)}</td>
 							<td class="number">
 								{#if model.missing}
 									<strong>{t.missing}</strong>
@@ -120,7 +133,16 @@
 										download
 										aria-label="{t.download}: {model.name}"
 									>
-										{t.download}
+										<span class="wide">{t.download}</span>
+										<svg
+											class="narrow"
+											viewBox="0 0 24 24"
+											width="24"
+											height="24"
+											aria-hidden="true"
+										>
+											<path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />
+										</svg>
 									</a>
 								{/if}
 							</td>
@@ -159,6 +181,7 @@
 
 	main {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		align-content: start;
 		gap: 1rem;
 		padding: 1rem;
@@ -203,6 +226,7 @@
 	}
 
 	.links {
+		margin: 0;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem 1rem;
@@ -264,6 +288,16 @@
 		color: var(--muted);
 	}
 
+	svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+	}
+
+	.narrow {
+		display: none;
+	}
+
 	.missing,
 	.empty {
 		color: var(--muted);
@@ -281,6 +315,27 @@
 
 		.layout {
 			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (max-width: 36rem) {
+		/* Format and size are shown below the name instead */
+		.wide {
+			display: none;
+		}
+
+		.narrow {
+			display: block;
+		}
+
+		th,
+		td {
+			padding-inline: 0.25rem;
+		}
+
+		td a:has(svg) {
+			display: inline-block;
+			padding: 0.625rem;
 		}
 	}
 </style>

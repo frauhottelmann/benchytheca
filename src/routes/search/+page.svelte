@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Gallery from '#lib/Gallery.svelte';
 	import { messages } from '#lib/i18n.ts';
+	import Pager from '#lib/Pager.svelte';
 	import { folderHref, withAncestors } from '#lib/paths.ts';
 	import { defaultSort, FORMATS, searchHref, SORTS, type Sort } from '#lib/search.ts';
 	import type { PageProps } from './$types';
@@ -111,17 +112,12 @@
 		<Gallery locale={data.locale} models={data.models} />
 	{/if}
 
-	{#if data.pages > 1}
-		<nav aria-label={t.pages}>
-			{#if data.page > 1}
-				<a rel="prev" href={searchHref({ ...query, page: data.page - 1 })}>{t.previousPage}</a>
-			{/if}
-			<span>{t.pageOf(data.page, data.pages)}</span>
-			{#if data.page < data.pages}
-				<a rel="next" href={searchHref({ ...query, page: data.page + 1 })}>{t.nextPage}</a>
-			{/if}
-		</nav>
-	{/if}
+	<Pager
+		locale={data.locale}
+		page={data.page}
+		pages={data.pages}
+		href={(page) => searchHref({ ...query, page })}
+	/>
 </main>
 
 <style>
@@ -224,14 +220,9 @@
 		overflow-wrap: anywhere;
 	}
 
-	.summary,
-	nav {
+	.summary {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem 1rem;
-	}
-
-	nav {
-		justify-content: center;
 	}
 </style>

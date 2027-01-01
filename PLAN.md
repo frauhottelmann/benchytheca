@@ -179,6 +179,14 @@ Copies share them, moved files keep them, and changed files get new ones.
   to its content, so copies have their own.
 - Tags do not distinguish upper and lower case. A tag that no model uses any more is removed.
 
+## Missing files and duplicates
+
+- The folder view links to both lists as soon as there is something in them.
+- An entry of a missing file can be removed, including its metadata. An entry whose file
+  exists cannot be removed, since the next scan would add it again.
+- Duplicates are files with the same checksum, sorted by the space their copies take up.
+  The app does not delete files.
+
 ## Data model
 
 - `folders`: relative path, parent folder

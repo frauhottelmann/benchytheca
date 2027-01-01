@@ -72,11 +72,15 @@ export function saveMetadata(
 			const { id: tagId } = db.select().from(tags).where(eq(tags.key, key)).get()!;
 			db.insert(modelTags).values({ modelId: id, tagId }).run();
 		}
-		const uses = db.select().from(modelTags).where(eq(modelTags.tagId, tags.id));
-		db.delete(tags).where(notExists(uses)).run();
+		removeUnusedTags(db);
 		indexModel(db, id);
 	});
 	return undefined;
+}
+
+export function removeUnusedTags(db: Db): void {
+	const uses = db.select().from(modelTags).where(eq(modelTags.tagId, tags.id));
+	db.delete(tags).where(notExists(uses)).run();
 }
 
 /** Names of the tags of each model */

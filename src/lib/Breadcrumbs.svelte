@@ -24,6 +24,8 @@
 	}
 
 	a {
+		display: inline-block;
+		padding: 0.25rem 0;
 		color: var(--accent);
 	}
 

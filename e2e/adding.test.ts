@@ -67,7 +67,7 @@ test('uploads several files and shows them right away', async ({ page }) => {
 		file('notiz.txt', 'x')
 	);
 	await expect(uploads(page)).toContainText(['Gespeichert', 'Gespeichert', 'Nur STL-']);
-	await expect(names(page)).toHaveText(['b.STEP', 'Größe 100% #1?.stl']);
+	await expect(names(page)).toHaveText(['b.STEP', 'Größe 100% #1?.stl'], { useInnerText: true });
 	expect(await readFile(join(dir, 'Größe 100% #1?.stl'), 'utf8')).toBe(large);
 	expect((await readdir(dir)).sort()).toEqual(['Größe 100% #1?.stl', 'b.STEP']);
 });
@@ -79,7 +79,7 @@ test('uploads files that are dropped on the page', async ({ page }) => {
 		return transfer;
 	}, folder);
 	await page.getByRole('main').dispatchEvent('drop', { dataTransfer: data });
-	await expect(names(page)).toHaveText(['gezogen.3mf']);
+	await expect(names(page)).toHaveText(['gezogen.3mf'], { useInnerText: true });
 	expect(await readFile(join(dir, 'gezogen.3mf'), 'utf8')).toBe(folder);
 });
 

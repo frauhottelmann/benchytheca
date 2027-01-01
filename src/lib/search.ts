@@ -20,13 +20,17 @@ export interface SearchQuery {
 /** Left out of the address, so that it changes when words are added to a list of all models */
 export const defaultSort = (text: string): Sort => (text ? 'relevance' : 'newest');
 
+export function parsePage(params: URLSearchParams): number {
+	const page = Number(params.get('page'));
+	return Number.isSafeInteger(page) && page > 0 ? page : 1;
+}
+
 /** The query is kept in the address, so results can be bookmarked and work without JavaScript. */
 export function parseSearch(params: URLSearchParams): SearchQuery {
 	const text = (params.get('q') ?? '').trim().slice(0, 200);
 	const sort = params.get('sort');
 	// Without words, there is nothing a model could be relevant for
 	const usable = SORTS.filter((name) => text || name !== 'relevance');
-	const page = Number(params.get('page'));
 	return {
 		text,
 		folder: params.get('in') ?? '',
@@ -34,7 +38,7 @@ export function parseSearch(params: URLSearchParams): SearchQuery {
 		tags: [...new Set(params.getAll('tag').filter(Boolean))].slice(0, 20),
 		format: FORMATS.find((name) => name === params.get('format')) ?? null,
 		sort: usable.find((name) => name === sort) ?? defaultSort(text),
-		page: Number.isSafeInteger(page) && page > 0 ? page : 1
+		page: parsePage(params)
 	};
 }
 

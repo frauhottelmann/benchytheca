@@ -2,7 +2,7 @@
 
 A self-hosted library for 3D printing models. The planned features and steps are described in [PLAN.md](PLAN.md).
 
-**Status:** steps 1 to 5. The app scans your model folder, shows its structure, and lets you download files and folders, upload models and create folders. It shows models in 3D with their dimensions and creates preview images. You can add titles, tags, notes, sources and licenses, and search and filter by them.
+The app scans your model folder, shows its structure, and lets you download files and folders, upload models and create folders. It shows models in 3D with their dimensions and creates preview images. You can add titles, tags, notes, sources and licenses, and search and filter by them.
 
 The interface is available in English and German. It follows the browser language unless you pick one in the app, and it follows the light or dark setting of your system.
 
@@ -57,6 +57,8 @@ The app keeps its database in the Docker volume `data`.
 - "All models" shows a gallery that can be searched, sorted and filtered by folder, tags and format. The search also finds parts of words, in titles, file and folder names, tags, notes and sources.
 - Titles, tags, notes, sources and licenses are kept in the database. Your files are not changed, and moved or renamed files keep them.
 
+- The folder view tells you about missing files and duplicates. You can remove entries of missing files, which also removes their title, notes and tags. The app shows duplicates but does not delete them.
+
 ### 3D view and preview images
 
 - STL, 3MF and STEP files are displayed in the browser. STEP requires Chrome or Edge 114, Firefox 121, Safari 17.2, or later, and loads about 5 to 7 MB once for the conversion.
@@ -69,6 +71,69 @@ The app keeps its database in the Docker volume `data`.
 You can use any proxy. Set `ORIGIN` to the public address, for example `https://models.example.com`. Many proxies limit the size of uploads on their own, nginx for example to 1 MB (`client_max_body_size`).
 
 After ten wrong passwords, the app blocks an address for 15 minutes. Behind a proxy it only sees the address of the proxy, so the block applies to everyone. To avoid this, add the line `ADDRESS_HEADER: X-Forwarded-For` under `environment` in `compose.yaml`, but only if the app can be reached through the proxy alone.
+
+## Backup
+
+There are two things to back up:
+
+- **Your model folder** (`MODELS_PATH`). These are ordinary files, so include them in the backup you already have.
+- **The Docker volume `data`.** It contains the database with titles, notes, tags, sources and licenses, and the preview images.
+
+Run the following commands in the folder with `compose.yaml`. The app has to be stopped briefly, as copying a database that is in use can damage the copy.
+
+1. Stop the app:
+
+   ```bash
+   docker compose stop
+   ```
+
+2. Save the volume to a file:
+
+   ```bash
+   docker compose run --rm -T benchytheca sh -c 'cd /data && tar -czf - *' > benchytheca-backup.tar.gz
+   ```
+
+3. Start the app again:
+
+   ```bash
+   docker compose start
+   ```
+
+4. Check that the backup is readable and contains `benchytheca.db`:
+
+   ```bash
+   tar -tzf benchytheca-backup.tar.gz
+   ```
+
+Keep the file on another device, together with a copy of `.env`.
+
+### Restoring
+
+This also works on a new computer. Put the model folder and `.env` in place first and adjust `MODELS_PATH` if needed.
+
+1. Remove the container. The volume stays:
+
+   ```bash
+   docker compose down
+   ```
+
+2. Replace the content of the volume with the backup. **This deletes the current database:**
+
+   ```bash
+   docker compose run --build --rm -T benchytheca sh -c 'rm -rf /data/* && tar -C /data -xzf -' < benchytheca-backup.tar.gz
+   ```
+
+3. Start the app:
+
+   ```bash
+   docker compose up --build --detach
+   ```
+
+The next scan compares the restored database with the model folder. Files that were moved since the backup are recognized by their content and keep their titles and tags.
+
+### Updating
+
+Make a backup first, since an older version may not be able to read a database that a newer one has changed. Then get the new version and run `docker compose up --build --detach`.
 
 ## Development
 
