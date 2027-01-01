@@ -72,6 +72,7 @@ jobs:
           DOMAIN: localhost
           BASE_URL: https://localhost
         run: |
+          sudo ss --listening --tcp --udp --numeric --processes 'sport = :80 or sport = :443'
           docker compose up --detach --wait
           # Chromium aborts requests while Docker is still setting up its network interfaces
           sleep 10
