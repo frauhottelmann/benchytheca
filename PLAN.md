@@ -43,8 +43,7 @@ folders and models can also be added in the app.
 - Show duplicates and missing files
 
 **Later:** renaming, moving and deleting in the app, grouping several files into one
-object, print history, collections, "Open in slicer", a Compose example with Caddy or
-nginx, a ready-made image to download.
+object, print history, collections, "Open in slicer", a ready-made image to download.
 
 **Not planned:** multiple users, sharing, built-in slicing.
 
@@ -85,7 +84,8 @@ nginx, a ready-made image to download.
 - Runs without root, with a configurable user and group ID for the volumes
 - Database migrations run automatically at startup
 - Health check, and logs on stdout
-- A simple `compose.yaml` without a proxy is part of the repository
+- A simple `compose.yaml` without a proxy is part of the repository. `examples/caddy` adds
+  Caddy with HTTPS to it.
 - Works directly over HTTP in a home network and behind any reverse proxy. Cookies and
   form protection follow the public address.
 

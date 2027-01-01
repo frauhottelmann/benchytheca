@@ -1,0 +1,3 @@
+{$DOMAIN} {
+	reverse_proxy benchytheca:3000
+}

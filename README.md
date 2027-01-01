@@ -72,9 +72,36 @@ You can use any proxy. Set `ORIGIN` to the public address, for example `https://
 
 After ten wrong passwords, the app blocks an address for 15 minutes. Behind a proxy it only sees the address of the proxy, so the block applies to everyone. To avoid this, add the line `ADDRESS_HEADER: X-Forwarded-For` under `environment` in `compose.yaml`, but only if the app can be reached through the proxy alone.
 
+### Example with Caddy
+
+[`examples/caddy`](examples/caddy) adds [Caddy](https://caddyserver.com) to the setup. Caddy gets and renews the HTTPS certificate by itself. You need:
+
+- a domain such as `models.example.com` that points to your computer
+- ports 80 and 443, free on the computer and reachable from the internet, so that the certificate can be issued
+- Docker Compose 2.24.4 or later
+
+1. Add these lines to `.env`. On Windows, separate the two files with `;` instead of `:`.
+
+   ```bash
+   COMPOSE_FILE=compose.yaml:examples/caddy/compose.yaml
+   DOMAIN=models.example.com
+   ```
+
+2. Start everything:
+
+   ```bash
+   docker compose up --build --detach
+   ```
+
+The app is then available at `https://models.example.com`. `ORIGIN` and `PORT` in `.env` no longer have an effect, as the app can only be reached through Caddy. The example also sets `ADDRESS_HEADER`, so wrong passwords only block the device they come from. All other commands in this README stay the same.
+
+Your library is then open to the internet and protected only by `PASSWORD`, so choose a long one.
+
+To use it only in your home network, set `DOMAIN` to a name ending in `.home.arpa` or `.internal` that your router resolves to the computer. Caddy then issues a certificate itself, which browsers warn about until you [install its root certificate](https://caddyserver.com/docs/running#local-https-with-docker) on your devices.
+
 ## Backup
 
-There are two things to back up:
+There are two things to back up. With the Caddy example, the certificates do not need a backup, as Caddy requests new ones.
 
 - **Your model folder** (`MODELS_PATH`). These are ordinary files, so include them in the backup you already have.
 - **The Docker volume `data`.** It contains the database with titles, notes, tags, sources and licenses, and the preview images.

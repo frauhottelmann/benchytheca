@@ -62,6 +62,19 @@ jobs:
           after=$(count)
           echo "Models before: $before, after: $after"
           test -n "$before" && test "$before" = "$after"
+      - name: Test the example with Caddy
+        env:
+          COMPOSE_FILE: compose.yaml:examples/caddy/compose.yaml
+          DOMAIN: localhost
+          BASE_URL: https://localhost
+        run: |
+          docker compose up --detach --wait
+          npx playwright test --project chromium
+      - if: failure()
+        run: docker compose logs caddy
+        env:
+          COMPOSE_FILE: compose.yaml:examples/caddy/compose.yaml
+          DOMAIN: localhost
       - if: failure()
         run: docker compose logs
       - if: failure()

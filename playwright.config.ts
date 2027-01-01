@@ -11,7 +11,9 @@ export default defineConfig({
 	use: {
 		locale: 'de-DE',
 		baseURL: external ?? 'http://localhost:4173',
-		trace: 'retain-on-failure'
+		trace: 'retain-on-failure',
+		// There, Caddy uses a certificate of its own
+		ignoreHTTPSErrors: external === 'https://localhost'
 	},
 	projects: [
 		{ name: 'chromium', use: devices['Desktop Chrome'] },
