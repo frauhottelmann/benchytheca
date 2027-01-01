@@ -1,0 +1,120 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  # Before a release
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run check
+      - run: npm test
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PASSWORD: e2e-passwort
+      E2E_PASSWORD: e2e-passwort
+      MODELS_PATH: ./models
+      E2E_MODELS_DIR: ./models
+      BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: mkdir models
+      # The container writes to the folder as well
+      - run: printf 'PUID=%s\nPGID=%s\n' "$(id -u)" "$(id -g)" >> "$GITHUB_ENV"
+      - run: docker compose up --build --detach --wait
+      - run: xvfb-run npm run test:e2e
+      - name: Back up and restore with the commands from the README
+        run: |
+          count() {
+            docker compose exec -T benchytheca node -p \
+              "new (require('better-sqlite3'))('/data/benchytheca.db').prepare('SELECT count(*) || \' \' || max(id) FROM models').pluck().get()"
+          }
+          before=$(count)
+          docker compose stop
+          docker compose run --rm -T benchytheca sh -c 'cd /data && tar -czf - *' > benchytheca-backup.tar.gz
+          tar -tzf benchytheca-backup.tar.gz | grep -x benchytheca.db
+          docker compose down --volumes
+          docker compose run --rm -T benchytheca sh -c 'rm -rf /data/* && tar -C /data -xzf -' < benchytheca-backup.tar.gz
+          docker compose up --build --detach --wait
+          after=$(count)
+          echo "Models before: $before, after: $after"
+          test -n "$before" && test "$before" = "$after"
+      - name: Test the example with Caddy
+        env:
+          COMPOSE_FILE: compose.yaml:examples/caddy/compose.yaml
+          DOMAIN: localhost
+          BASE_URL: https://localhost
+        run: |
+          sudo ss --listening --tcp --udp --numeric --processes 'sport = :80 or sport = :443'
+          docker compose up --detach --wait
+          # Chromium aborts requests while Docker is still setting up its network interfaces
+          sleep 10
+          npx playwright test --project chromium
+      - if: failure()
+        run: docker compose logs caddy
+        env:
+          COMPOSE_FILE: compose.yaml:examples/caddy/compose.yaml
+          DOMAIN: localhost
+      - if: failure()
+        run: docker compose logs
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report
+
+  # The image is also published for ARM, for example for a Raspberry Pi
+  arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    env:
+      PASSWORD: e2e-passwort
+      E2E_PASSWORD: e2e-passwort
+      MODELS_PATH: ./models
+      E2E_MODELS_DIR: ./models
+      BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: mkdir models
+      - run: printf 'PUID=%s\nPGID=%s\n' "$(id -u)" "$(id -g)" >> "$GITHUB_ENV"
+      - run: docker compose up --build --detach --wait
+      - run: npx playwright test --project chromium
+      - if: failure()
+        run: docker compose logs
+      - name: Build for both architectures as for a release
+        run: |
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64 .

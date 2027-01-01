@@ -1,0 +1,31 @@
+# Adds Caddy as a reverse proxy with HTTPS to the compose.yaml in the main folder.
+# How to use it is described in the README under "Example with Caddy".
+services:
+  benchytheca:
+    # Only Caddy can reach the app, so the address it passes on can be trusted
+    ports: !reset []
+    environment:
+      ORIGIN: https://${DOMAIN:?please set it in the .env file}
+      ADDRESS_HEADER: X-Forwarded-For
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      benchytheca:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+      # HTTP/3
+      - '443:443/udp'
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      # Relative to the main folder
+      - ./examples/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates. Without this volume, Caddy requests new ones with every new container.
+      - caddy-data:/data
+
+volumes:
+  caddy-data:

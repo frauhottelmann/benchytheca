@@ -1,0 +1,21 @@
+services:
+  benchytheca:
+    image: ghcr.io/frauhottelmann/benchytheca:${BENCHYTHECA_VERSION:-latest}
+    # Only used with --build, or if the image cannot be downloaded
+    build: .
+    restart: unless-stopped
+    init: true
+    user: '${PUID:-1000}:${PGID:-1000}'
+    ports:
+      - '${PORT:-3000}:3000'
+    environment:
+      PASSWORD: ${PASSWORD:?please set it in the .env file}
+      ORIGIN: ${ORIGIN:-http://localhost:${PORT:-3000}}
+      SCAN_INTERVAL: ${SCAN_INTERVAL:-15}
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-2000}
+    volumes:
+      - ${MODELS_PATH:?please set it in the .env file}:/models
+      - data:/data
+
+volumes:
+  data:

@@ -1,0 +1,81 @@
+name: Release
+
+# Pushing a tag such as v1.2.3 tests the app and publishes its image on ghcr.io.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+  VERSION: ${{ github.ref_name }}
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare the tag with package.json
+        run: test "$VERSION" = "v$(node -p "require('./package.json').version")"
+      - name: Sign in
+        run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ github.token }}
+      - name: Build and publish
+        run: |
+          version=${VERSION#v}
+          tags=(--tag "$IMAGE:$version")
+          # Versions such as 1.2.3-beta.1 are only available under their full name
+          if [[ $version != *-* ]]; then
+            tags+=(--tag "$IMAGE:${version%.*}" --tag "$IMAGE:latest")
+          fi
+          meta=()
+          for entry in \
+            "source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            "revision=$GITHUB_SHA" \
+            "version=$version" \
+            "description=Self-hosted library for 3D printing models"
+          do
+            meta+=(--label "org.opencontainers.image.$entry")
+            meta+=(--annotation "index:org.opencontainers.image.$entry")
+          done
+          docker buildx create --use
+          docker buildx build --platform linux/amd64,linux/arm64 --provenance=false \
+            "${tags[@]}" "${meta[@]}" --push .
+
+  # Without signing in, like everyone who uses the image
+  verify:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Download the image
+        run: |
+          docker pull "$IMAGE:${VERSION#v}" || {
+            echo '::error::The image cannot be downloaded. Is the package set to public?'
+            exit 1
+          }
+      - name: Start it with compose.yaml
+        run: |
+          mkdir models
+          export BENCHYTHECA_VERSION=${VERSION#v}
+          docker compose up --detach --wait --no-build
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://localhost:3000/login)" = 200
+        env:
+          PASSWORD: test
+          MODELS_PATH: ./models
