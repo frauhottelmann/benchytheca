@@ -207,16 +207,12 @@ npm run dev
 
 ### Publishing a version
 
-Set the version with `npm version`, which also creates the tag, and push both. GitHub then runs all tests and publishes the image on `ghcr.io`. After the very first time, check in the settings of the package that it is public.
-
-```bash
-npm version minor
-```
-
-```bash
-git push --follow-tags
-```
+Create a tag such as `v1.2.3` on `main`, in Git or as a release on GitHub. GitHub then runs all tests and publishes the image on `ghcr.io` under this version. After the very first time, check in the settings of the package that it is public.
 
 The app sends its licenses page at `/licenses`. It includes the notice and license texts for Open CASCADE Technology, which displays STEP files and is covered by the LGPL 2.1 with an exception.
 
 Run `npx playwright install` once before the browser tests. They create their own model files in `test-data/models`.
+
+## License
+
+Benchytheca is available under the [MIT License](LICENSE). The parts it is built on have their own licenses. The app shows those of the parts it sends to the browser under "Licenses".

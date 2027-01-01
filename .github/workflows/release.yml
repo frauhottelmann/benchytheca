@@ -25,8 +25,6 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
-      - name: Compare the tag with package.json
-        run: test "$VERSION" = "v$(node -p "require('./package.json').version")"
       - name: Sign in
         run: echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
         env:

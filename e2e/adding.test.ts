@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { request as httpRequest } from 'node:http';
-import { request as httpsRequest } from 'node:https';
+import { request } from 'node:http';
 import { join } from 'node:path';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { login, modelsDir } from './helpers.ts';
@@ -130,10 +129,8 @@ test('cancels uploads', async ({ page }) => {
 
 test('leaves nothing behind when the connection breaks off', async ({ page, baseURL }) => {
 	const [cookie] = (await page.context().cookies()).filter(({ httpOnly }) => httpOnly);
-	const request = baseURL!.startsWith('https:') ? httpsRequest : httpRequest;
 	const upload = request(`${baseURL}/upload/${encodeURIComponent(folder)}/teil.stl?size=1000`, {
 		method: 'PUT',
-		rejectUnauthorized: false,
 		headers: {
 			'Content-Type': 'application/octet-stream',
 			'Content-Length': 1000,

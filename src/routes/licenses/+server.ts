@@ -1,3 +1,4 @@
+import benchytheca from '../../../LICENSE?raw';
 import kit from '../../../node_modules/@sveltejs/kit/LICENSE?raw';
 import exception from '../../../node_modules/occt-wasm/OCCT_LGPL_EXCEPTION.txt?raw';
 import lgpl from '../../../node_modules/occt-wasm/LICENSE_LGPL_21.txt?raw';
@@ -14,6 +15,7 @@ The library is a separate WebAssembly file. Its source and how to build and repl
 described below.`;
 
 const sections = {
+	Benchytheca: benchytheca,
 	'Open CASCADE Technology: notice': NOTICE,
 	'Open CASCADE Technology: source': source,
 	'Open CASCADE Technology: exception': exception,
@@ -29,6 +31,6 @@ const text = Object.entries(sections)
 	.map(([title, content]) => `${title}\n${'='.repeat(title.length)}\n\n${content.trim()}\n`)
 	.join('\n\n');
 
-/** Licenses of the parts that the app sends to the browser */
+/** Licenses of the app and of the parts that it sends to the browser */
 export const GET: RequestHandler = () =>
 	new Response(text, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
