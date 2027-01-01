@@ -68,7 +68,7 @@ jobs:
           test -n "$before" && test "$before" = "$after"
       - name: Test the example with Caddy
         env:
-          COMPOSE_FILE: compose.yaml:examples/caddy/compose.yaml
+          COMPOSE_FILE: compose.yaml:examples/caddy/compose.yaml:.github/compose.caddy.yaml
           DOMAIN: localhost
           BASE_URL: https://localhost
         run: |
@@ -80,7 +80,7 @@ jobs:
       - if: failure()
         run: docker compose logs caddy
         env:
-          COMPOSE_FILE: compose.yaml:examples/caddy/compose.yaml
+          COMPOSE_FILE: compose.yaml:examples/caddy/compose.yaml:.github/compose.caddy.yaml
           DOMAIN: localhost
       - if: failure()
         run: docker compose logs
