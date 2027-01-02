@@ -11,8 +11,9 @@ folders and models can also be added in the app.
   app. The app shows the structure exactly as it is on disk.
 - **Every file is a model** with its own title, notes, tags and preview image. Folders are
   purely structure.
-- **The app only adds.** It creates folders and stores uploaded files, but never
-  overwrites, moves or deletes anything in the model folder.
+- **Nothing is lost by accident.** So far the app only adds: it creates folders and stores
+  uploaded files. From step 7 on it also renames, moves and deletes, but only when asked
+  to. It never overwrites a file, and deleted files go to a trash first.
 - **Metadata is kept separately.** Titles, notes, tags and preview images live in the
   app's data folder.
 - **Technology:** TypeScript with SvelteKit, SQLite through Drizzle, full-text search with
@@ -42,8 +43,15 @@ folders and models can also be added in the app.
 - Download single files or a whole folder as a ZIP
 - Show duplicates and missing files
 
-**Later:** renaming, moving and deleting in the app, grouping several files into one
-object, print history, collections, "Open in slicer".
+## Features of the next versions
+
+- Rename, move and delete files and folders in the app
+- Open a model directly in the slicer
+- Group several files into one object
+- Collections across folders
+- Print history
+
+Steps 7 to 11 below describe the order. Each step can be released on its own.
 
 **Not planned:** multiple users, sharing, built-in slicing.
 
@@ -187,7 +195,69 @@ Copies share them, moved files keep them, and changed files get new ones.
 - An entry of a missing file can be removed, including its metadata. An entry whose file
   exists cannot be removed, since the next scan would add it again.
 - Duplicates are files with the same checksum, sorted by the space their copies take up.
-  The app does not delete files.
+  The app does not delete files until step 7.
+
+## Renaming, moving and deleting
+
+- Files and folders can be renamed, moved to another folder and deleted. Several files can be
+  selected at once. Everything works without drag and drop.
+- Titles, notes, tags and everything else attached to a model stay with it. Renaming changes
+  the file, the title is still edited separately.
+- The same rules as for uploads apply: an existing file is never overwritten, the app suggests
+  a free name, and no path leads outside `/models`. A moved file keeps its format, so its
+  extension cannot be changed.
+- Files are only moved by renaming them on the same drive. If a subfolder is a mount of its
+  own, the app says that it cannot move files there instead of copying them.
+- Deleting moves files to `.benchytheca-trash` in the model folder. Scans ignore it, as they
+  do all hidden folders. The trash can be viewed, restored from and emptied in the app. Files
+  are removed for good after 30 days.
+- Metadata is kept until a file is removed from the trash for good. If the original folder is
+  gone, restoring creates it again.
+- Deleting a folder also affects files that the app does not show, such as photos or G-code.
+  The app names their number before it asks for confirmation, and they go to the trash as well.
+- The list of duplicates gets a button to delete copies. The last copy cannot be deleted there.
+- With a read-only model folder, all of this is hidden, like uploads are today.
+
+## Open in slicer
+
+- A button on the model page opens the model in an installed slicer through its own link type,
+  for example `orcaslicer://`. Which slicer it is can be chosen once per browser.
+- The slicer downloads the file itself and is not signed in. The app therefore creates a link
+  with a random key that is valid for one file and a few minutes.
+- To be checked before building: which of OrcaSlicer, Bambu Studio, PrusaSlicer and Cura accept
+  files from any address, also over plain HTTP and for STEP, on Windows, macOS and Linux.
+  Some are known to only accept certain websites. Only slicers that work are offered.
+- Browsers do not report whether a slicer is installed. The download therefore always stays
+  next to the button, and on phones it is the main way.
+
+## Objects
+
+- An object groups files that belong together, such as the parts of a printer or the STL and
+  STEP version of one part. Every file remains a model of its own.
+- Objects are created by selecting models, or from all models of a folder. Files are not
+  moved, and the files of an object may be in different folders.
+- A model belongs to one object at most. For looser groups, there are collections.
+- An object has its own title, notes, tags, source, license and a cover image taken from one of
+  its models.
+- The gallery and the search show an object once instead of each of its files. It is found by
+  its own details and by those of its files. The folder view still shows every file.
+- An object can be downloaded as a ZIP. Dissolving it leaves the files and their details as
+  they are.
+
+## Collections
+
+- A collection is a named list with a description, for example "Gifts" or "To print".
+- It can contain models and objects from any folder, and these can be in several collections.
+- The gallery can be filtered by collection. Deleting a collection does not delete any models.
+
+## Print history
+
+- Each print is an entry for a model: date, result (worked or failed), printer, material,
+  settings and notes. Only the date and the result are required.
+- Printer and material are suggested from earlier entries, without a separate administration.
+- The page of an object shows the prints of all its files.
+- The gallery can be filtered by "printed" and "not printed yet" and sorted by the last print.
+- Entries are written by hand. The app does not connect to printers.
 
 ## Data model
 
@@ -198,7 +268,18 @@ Copies share them, moved files keep them, and changed files get new ones.
 - `tags`, `model_tags`
 - `scans`: start, end, result, errors
 
+Planned for the next versions:
+
+- `trash`: model or folder, original path, path in the trash, time of deletion
+- `download_links`: key, model, expiry
+- `objects`: title, notes, source, license, cover. `models` gets a reference to its object.
+- `object_tags`
+- `collections`, `collection_items`
+- `prints`: model, date, result, printer, material, settings, notes
+
 ## Steps
+
+Steps 1 to 6 are done.
 
 1. **Skeleton:** SvelteKit, database, sign-in, Dockerfile, `compose.yaml`, CI.
    Done when `docker compose up` starts the app, sign-in works, and CI builds and starts
@@ -212,6 +293,16 @@ Copies share them, moved files keep them, and changed files get new ones.
    and even very large real files are usable.
 5. **Finding:** gallery, tags, search, filters, editing metadata.
 6. **Polish:** mobile layout, view for missing files and duplicates, backup guide.
+7. **File management:** rename, move, delete, trash.
+   Done when tests cover name conflicts, paths outside `/models`, a scan running at the same
+   time and restoring, and when metadata survives every one of these actions.
+8. **Open in slicer:** first check the slicers, then build links that expire.
+   Done when a model opens in at least one slicer on a real computer, and tests show that
+   links expire and only give access to one file.
+9. **Objects:** group models, object page, gallery and search.
+   Done when the gallery with 20,000 models is still as fast as before.
+10. **Collections:** create, fill, filter.
+11. **Print history:** entries, filter and sorting.
 
 ## Risks
 
@@ -225,4 +316,8 @@ Copies share them, moved files keep them, and changed files get new ones.
   texts and the source notice (done, the app shows them under "Licenses").
 - **Write permissions in the mounted folder:** check at startup and with every scan, and
   report clearly in the log.
+- **Deleting real files:** a mistake here costs data that the app cannot bring back. Hence the
+  trash, and tests that compare the whole model folder before and after each action.
+- **Slicers change their link types** or restrict them to certain websites. The download always
+  remains as the fallback.
 - **First scan of large collections:** run in the background with a progress display.
