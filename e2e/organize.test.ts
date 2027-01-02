@@ -43,6 +43,29 @@ const select = (page: Page, name: string) =>
 	page.getByRole('checkbox', { name: `${name} auswählen`, exact: true }).check();
 const organize = (page: Page) => page.getByRole('button', { name: 'Auswahl verwalten' }).click();
 
+test('can be reloaded after leaving a page that came from a form', async ({ page, baseURL }) => {
+	await openFolder(page);
+	await select(page, 'eins.stl');
+	await organize(page);
+	await expect(page.getByRole('heading', { name: 'Verwalten', exact: true })).toBeVisible();
+	await page.getByRole('link', { name: 'Alle Modelle' }).click();
+	await expect(page.getByRole('heading', { name: 'Alle Modelle' })).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Alle Modelle' })).toBeVisible();
+
+	// What Safari sends in this case, for the other browsers
+	const send = (address: string) =>
+		page.request.post(address, {
+			headers: { origin: baseURL!, accept: 'text/html' },
+			form: { model: '1' },
+			maxRedirects: 0
+		});
+	const response = await send('/search?q=x');
+	expect(response.status()).toBe(303);
+	expect(response.headers().location).toBe('/search?q=x');
+	expect((await send('/search?/unknown')).status()).toBe(403);
+});
+
 for (const javaScriptEnabled of [true, false]) {
 	test(`moves, deletes and restores, JavaScript ${javaScriptEnabled ? 'on' : 'off'}`, async ({
 		browser,

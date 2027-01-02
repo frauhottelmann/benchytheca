@@ -40,6 +40,21 @@ function refuse({ request, locals, isDataRequest }: RequestEvent): Response {
 	});
 }
 
+/**
+ * Safari remembers that a document came from a form, even when the address has changed since
+ * without loading a new document. Reloading the page then sends the form to the new address, which
+ * is not meant for it. The user only wants to see the page again.
+ */
+function isRepeatedForm({ request, route, url, locals }: RequestEvent): boolean {
+	return (
+		request.method === 'POST' &&
+		request.headers.get('accept')?.includes('text/html') === true &&
+		![...url.searchParams.keys()].some((key) => key.startsWith('/')) &&
+		route.id !== null &&
+		checkAccess('GET', route.id, url.searchParams, locals.user) === 'allowed'
+	);
+}
+
 export const handle: Handle = async ({ event, resolve }) => {
 	const chosen = event.cookies.get(LOCALE_COOKIE);
 	event.locals.chosenLocale = isLocale(chosen) ? chosen : null;
@@ -54,6 +69,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		case 'changePassword':
 			redirect(303, '/account/password');
 		case 'forbidden':
+			if (isRepeatedForm(event)) redirect(303, url.pathname + url.search);
 			return refuse(event);
 	}
 

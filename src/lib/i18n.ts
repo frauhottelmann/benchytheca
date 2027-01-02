@@ -68,7 +68,7 @@ const de = {
 	resetTwoFactor: 'Zweiten Faktor ausschalten',
 	removeUser: 'Benutzer entfernen',
 	removeUserConfirm: (name: string) =>
-		`${name} und alle persönlichen Notizen endgültig löschen. Die Modelle bleiben.`,
+		`${name} und alle persönlichen Notizen und Sammlungen endgültig löschen. Die Modelle bleiben.`,
 	userErrors: {
 		invalidName: 'Dieser Name ist nicht möglich. Er darf höchstens 50 Zeichen haben.',
 		nameTaken: 'Diesen Namen gibt es schon.',
@@ -221,6 +221,38 @@ const de = {
 		invalidSource: 'Die Quelle muss eine Webadresse sein.',
 		titleMissing: 'Der Titel fehlt.'
 	},
+	collection: 'Sammlung',
+	collections: 'Sammlungen',
+	allCollections: 'Alle',
+	collectionsHint: 'Nur du siehst deine Sammlungen.',
+	noCollections: 'Du hast noch keine Sammlungen.',
+	newCollection: 'Neue Sammlung',
+	description: 'Beschreibung',
+	entries: (n: number) => (n === 1 ? 'Ein Eintrag' : `${n} Einträge`),
+	entriesGone: (n: number) =>
+		n === 1
+			? 'Ein weiterer Eintrag fehlt oder liegt im Papierkorb.'
+			: `${n} weitere Einträge fehlen oder liegen im Papierkorb.`,
+	emptyCollection:
+		'Diese Sammlung ist noch leer. Füge Modelle auf ihrer Seite oder im Ordner hinzu.',
+	chooseCollections: 'Sammlungen auswählen',
+	collectSelected: 'Auswahl sammeln',
+	addToCollection: 'Zu einer Sammlung hinzufügen',
+	collectHint: (n: number) =>
+		n === 1 ? 'Ein Modell ist ausgewählt.' : `${n} Modelle sind ausgewählt.`,
+	add: 'Hinzufügen',
+	createAndAdd: 'Anlegen und hinzufügen',
+	searchCollection: 'In dieser Sammlung suchen',
+	removeEntries: 'Einträge herausnehmen',
+	removeFromCollection: 'Auswahl aus der Sammlung nehmen',
+	deleteCollection: 'Sammlung löschen',
+	deleteCollectionConfirm:
+		'Die Sammlung endgültig löschen. Die Modelle und Objekte bleiben erhalten.',
+	collectionErrors: {
+		nameMissing: 'Der Name fehlt.',
+		nameTaken: 'Du hast schon eine Sammlung mit diesem Namen.',
+		tooLong: 'Der Text ist zu lang.'
+	},
 	object: 'Objekt',
 	partOf: 'Gehört zu:',
 	files: (n: number) => (n === 1 ? 'Eine Datei' : `${n} Dateien`),
@@ -248,7 +280,7 @@ const de = {
 	removeFromObject: 'Auswahl aus dem Objekt nehmen',
 	dissolve: 'Objekt auflösen',
 	dissolveConfirm:
-		'Titel, Tags und die Notizen aller Benutzer zu diesem Objekt entfernen. Die Dateien und ihre eigenen Angaben bleiben erhalten.',
+		'Titel, Tags und die Notizen aller Benutzer zu diesem Objekt entfernen. In Sammlungen treten seine Dateien an seine Stelle. Die Dateien und ihre eigenen Angaben bleiben erhalten.',
 	organize: 'Verwalten',
 	organizeSelected: 'Auswahl verwalten',
 	selection: 'Auswahl',
@@ -380,7 +412,7 @@ const en: Messages = {
 	resetTwoFactor: 'Turn off second factor',
 	removeUser: 'Remove user',
 	removeUserConfirm: (name) =>
-		`Delete ${name} and all their personal notes for good. The models stay.`,
+		`Delete ${name} and all their personal notes and collections for good. The models stay.`,
 	userErrors: {
 		invalidName: 'This name is not possible. It can have 50 characters at most.',
 		nameTaken: 'This name is already taken.',
@@ -527,6 +559,35 @@ const en: Messages = {
 		invalidSource: 'The source must be a web address.',
 		titleMissing: 'The title is missing.'
 	},
+	collection: 'Collection',
+	collections: 'Collections',
+	allCollections: 'All',
+	collectionsHint: 'Only you can see your collections.',
+	noCollections: 'You have no collections yet.',
+	newCollection: 'New collection',
+	description: 'Description',
+	entries: (n) => (n === 1 ? 'One entry' : `${n} entries`),
+	entriesGone: (n) =>
+		n === 1
+			? 'One more entry is missing or in the trash.'
+			: `${n} more entries are missing or in the trash.`,
+	emptyCollection: 'This collection is still empty. Add models on their page or in their folder.',
+	chooseCollections: 'Choose collections',
+	collectSelected: 'Collect selected',
+	addToCollection: 'Add to a collection',
+	collectHint: (n) => (n === 1 ? 'One model is selected.' : `${n} models are selected.`),
+	add: 'Add',
+	createAndAdd: 'Create and add',
+	searchCollection: 'Search in this collection',
+	removeEntries: 'Take out entries',
+	removeFromCollection: 'Take selected out of the collection',
+	deleteCollection: 'Delete collection',
+	deleteCollectionConfirm: 'Delete the collection for good. The models and objects are kept.',
+	collectionErrors: {
+		nameMissing: 'The name is missing.',
+		nameTaken: 'You already have a collection with this name.',
+		tooLong: 'The text is too long.'
+	},
 	object: 'Object',
 	partOf: 'Part of:',
 	files: (n) => (n === 1 ? 'One file' : `${n} files`),
@@ -554,7 +615,7 @@ const en: Messages = {
 	removeFromObject: 'Take selected out of the object',
 	dissolve: 'Dissolve object',
 	dissolveConfirm:
-		'Remove the title, tags and the notes of all users on this object. The files and their own details are kept.',
+		'Remove the title, tags and the notes of all users on this object. In collections, its files take its place. The files and their own details are kept.',
 	organize: 'Manage',
 	organizeSelected: 'Manage selected',
 	selection: 'Selection',
@@ -615,6 +676,7 @@ export type AddErrorCode = Exclude<UploadErrorCode, 'connection' | 'signedOut' |
 
 export type UserErrorCode = keyof Messages['userErrors'];
 
+export type CollectionErrorCode = keyof Messages['collectionErrors'];
 export type MetadataErrorCode = keyof Messages['metadataErrors'];
 
 export const messages = { de, en };

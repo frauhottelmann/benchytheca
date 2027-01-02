@@ -317,7 +317,12 @@ the way through the download instead. Bambu Studio and Cura can follow if someon
 - A collection is a named list with a description, for example "Gifts" or "To print". Every
   user has their own.
 - It can contain models and objects from any folder, and these can be in several collections.
-- The gallery can be filtered by collection. Deleting a collection does not delete any models.
+- Models are added on their page or as a selection in the folder view, which viewers can use as
+  well. Selecting a folder adds the models it contains at that time.
+- The gallery can be filtered by collection. If only one file of an object is in it, the gallery
+  shows the object, and the page of the collection shows the file.
+- Files that are missing or in the trash keep their place. When an object is dissolved, its files
+  take its place. Deleting a collection does not delete any models.
 
 ## Printed
 
@@ -339,19 +344,19 @@ the way through the download instead. Bambu Studio and Cura can follow if someon
 - `notes`: user, model, text. They have a search index of their own.
 - `objects`: title, source, license, cover. They share the search index of the models.
 - `object_tags`, `object_notes`: like those of models
+- `collections`: user, name, description
+- `collection_items`: collection, model or object
 - `sessions`: user, hash of the cookie, expiry
 - `scans`: start, end, result, errors
 - `trash`: file or folder, original path, folder in the trash, user, time of deletion
 
 Planned for the next versions:
 
-- `collections`: user, name, description
-- `collection_items`: collection, model or object
 - `prints`: user, model, date
 
 ## Steps
 
-Steps 1 to 10 are done. For step 9, OrcaSlicer 2.5.5 on Linux has loaded files through the links,
+Steps 1 to 11 are done. For step 9, OrcaSlicer 2.5.5 on Linux has loaded files through the links,
 but the button has not been tried on a real computer yet.
 
 1. **Skeleton:** SvelteKit, database, sign-in, Dockerfile, `compose.yaml`, CI.

@@ -57,6 +57,13 @@
       "when": 1798891393394,
       "tag": "0007_objects",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1798896080486,
+      "tag": "0008_collections",
+      "breakpoints": true
     }
   ]
 }

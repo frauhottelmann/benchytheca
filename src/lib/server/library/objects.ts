@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, isNull, notInArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, notInArray, sql } from 'drizzle-orm';
 import type { Locale, MetadataErrorCode } from '#lib/i18n.ts';
 import { nameOf, parentOf } from '#lib/paths.ts';
 import type { Db } from '../db/index.ts';
@@ -71,9 +71,15 @@ export function removeEmptyObjects(db: Db): void {
 	for (const { id } of empty) dissolveObject(db, id);
 }
 
-/** Removes the object with its own details, but leaves its files and theirs alone. */
+/**
+ * Removes the object with its own details, but leaves its files and theirs alone. They take its
+ * place in collections.
+ */
 export function dissolveObject(db: Db, id: number): void {
 	db.transaction(() => {
+		db.run(sql`INSERT OR IGNORE INTO collection_items (collection_id, model_id)
+			SELECT items.collection_id, models.id FROM collection_items AS items
+			JOIN models ON models.object_id = items.object_id WHERE items.object_id = ${id}`);
 		db.delete(objects).where(eq(objects.id, id)).run();
 		unindexObject(db, id);
 		removeUnusedTags(db);

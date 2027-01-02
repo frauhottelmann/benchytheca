@@ -17,7 +17,11 @@
 			.reverse()
 	);
 	const filtered = $derived(
-		query.text !== '' || query.folder !== '' || query.tags.length > 0 || query.format !== null
+		query.text !== '' ||
+			query.folder !== '' ||
+			query.tags.length > 0 ||
+			query.format !== null ||
+			query.collection !== null
 	);
 
 	const valueOf = (sort: Sort) => (sort === defaultSort(query.text) ? '' : sort);
@@ -62,6 +66,17 @@
 						{/each}
 					</select>
 				</label>
+				{#if data.collections.length}
+					<label>
+						{t.collection}
+						<select name="collection" value={String(query.collection ?? '')} onchange={submit}>
+							<option value="">{t.allCollections}</option>
+							{#each data.collections as { id, name } (id)}
+								<option value={String(id)}>{name}</option>
+							{/each}
+						</select>
+					</label>
+				{/if}
 				<label>
 					{t.sortBy}
 					<select name="sort" value={valueOf(query.sort)} onchange={submit}>

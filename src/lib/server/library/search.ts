@@ -67,6 +67,14 @@ export function search(db: Db, query: SearchQuery, locale: Locale, userId: numbe
 		isBelow(models.path, query.folder),
 		query.format ? eq(models.format, query.format) : undefined
 	];
+	if (query.collection) {
+		const items = (column: string) =>
+			sql`SELECT ${sql.raw(column)} AS id FROM collection_items
+				WHERE ${sql.raw(column)} IS NOT NULL AND collection_id IN (
+					SELECT id FROM collections WHERE id = ${query.collection} AND user_id = ${userId}
+				)`;
+		conditions.push(matches(items('model_id'), items('object_id')));
+	}
 	for (const name of query.tags) {
 		const tag = sql`SELECT id FROM tags WHERE key = ${tagKey(name)}`;
 		conditions.push(
@@ -155,7 +163,8 @@ export function search(db: Db, query: SearchQuery, locale: Locale, userId: numbe
 	const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
 	const page = Math.min(query.page, pages);
 	const keys = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ key }) => key);
-	const folderNames = page === 1 && !query.tags.length && !query.format ? words : [];
+	const filtered = query.tags.length || query.format || query.collection;
+	const folderNames = page === 1 && !filtered ? words : [];
 	return {
 		total: rows.length,
 		page,
@@ -178,8 +187,8 @@ function rankModels(db: Db, words: string[]): Map<number, number> {
 	return new Map(rows.map(({ id, rank }) => [id, rank]));
 }
 
-/** In the order of the keys */
-function loadEntries(db: Db, keys: number[]): GalleryEntry[] {
+/** In the order of the keys. None of them may be missing. Those of objects are negative. */
+export function loadEntries(db: Db, keys: number[]): GalleryEntry[] {
 	const found = new Map<number, GalleryEntry>();
 	const modelIds = keys.filter((key) => key > 0);
 	for (const entry of loadModels(db, modelIds)) found.set(entry.id, entry);

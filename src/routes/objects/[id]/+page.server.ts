@@ -2,6 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { count, eq } from 'drizzle-orm';
 import { app } from '#lib/server/app.ts';
 import { models, objects } from '#lib/server/db/schema.ts';
+import { collectionsOf, setCollections } from '#lib/server/library/collections.ts';
 import { allTags } from '#lib/server/library/metadata.ts';
 import { objectNotesOf, saveObjectNotes } from '#lib/server/library/notes.ts';
 import {
@@ -42,11 +43,24 @@ export const load: PageServerLoad = ({ params, locals }) => {
 		files,
 		/** Files that are missing or in the trash */
 		gone: all - files.length,
+		collections: collectionsOf(db, locals.user!.id, 'object', object.id, locals.locale),
 		knownTags: allTags(db).map(({ name }) => name)
 	};
 };
 
 export const actions: Actions = {
+	setCollections: async ({ params, request, locals }) => {
+		const { db } = app();
+		const { id } = find(params.id);
+		const form = await request.formData();
+		const values = {
+			chosen: form.getAll('collection').map(Number),
+			newName: String(form.get('newCollection') ?? '')
+		};
+		const problem = setCollections(db, locals.user!.id, 'object', id, values);
+		if (problem) return fail(400, { rejectedCollections: { problem, ...values } });
+		redirect(303, `/objects/${id}`);
+	},
 	saveNotes: async ({ params, request, locals }) => {
 		const { id } = find(params.id);
 		const notes = String((await request.formData()).get('notes') ?? '');
