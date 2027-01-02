@@ -4,6 +4,7 @@ import { contents, models, trash } from '../db/schema.ts';
 import { findCopies } from './browse.ts';
 import { removeUnusedTags, tagsOf } from './metadata.ts';
 import { withNotes } from './notes.ts';
+import { removeEmptyObjects } from './objects.ts';
 import { unindexModel } from './search-index.ts';
 
 const PAGE_SIZE = 60;
@@ -49,8 +50,8 @@ function describedOf(db: Db, rows: (typeof models.$inferSelect)[]): Set<number> 
 	const ids = rows.map(({ id }) => id);
 	const tags = tagsOf(db, ids);
 	const described = withNotes(db, ids);
-	for (const { id, title, source, license } of rows) {
-		if (title || source || license || tags.get(id)!.length) described.add(id);
+	for (const { id, title, source, license, objectId } of rows) {
+		if (title || source || license || objectId || tags.get(id)!.length) described.add(id);
 	}
 	return described;
 }
@@ -174,6 +175,7 @@ export function forgetMissing(db: Db, ids: number[]): void {
 				.run();
 			if (changes) unindexModel(db, id);
 		}
+		removeEmptyObjects(db);
 		removeUnusedTags(db);
 	});
 }

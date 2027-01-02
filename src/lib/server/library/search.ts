@@ -4,9 +4,10 @@ import type { Locale } from '#lib/i18n.ts';
 import { nameOf, parentOf } from '#lib/paths.ts';
 import type { SearchQuery } from '#lib/search.ts';
 import type { Db } from '../db/index.ts';
-import { contents, folders, models, modelTags, tags } from '../db/schema.ts';
+import { contents, folders, models, objects } from '../db/schema.ts';
 import { isBelow } from './browse.ts';
 import { tagKey, tagsOf } from './metadata.ts';
+import { objectTagsOf } from './objects.ts';
 import { fold } from './search-index.ts';
 
 export const PAGE_SIZE = 60;
@@ -14,11 +15,16 @@ const MAX_FOLDERS = 12;
 /** The index consists of groups of three characters, so it cannot find anything shorter. */
 const MIN_INDEXED = 3;
 
-export interface GalleryModel {
+/** A model, or an object that stands for all of its files */
+export interface GalleryEntry {
+	kind: 'model' | 'object';
 	id: number;
 	title: string;
-	folder: string;
-	format: ModelFormat;
+	/** Null for objects, whose files may be anywhere */
+	folder: string | null;
+	/** Each format once */
+	formats: ModelFormat[];
+	files: number;
 	preview: string | null;
 	tags: string[];
 }
@@ -28,10 +34,27 @@ export interface SearchResult {
 	/** The page that is shown, which may be lower than the requested one */
 	page: number;
 	pages: number;
-	models: GalleryModel[];
+	entries: GalleryEntry[];
 	/** Folders whose own name contains all words */
 	folders: string[];
 }
+
+/**
+ * What the gallery shows once: an object, or a model that belongs to none. Objects have negative
+ * keys, so that both kinds fit into one column.
+ */
+const KEY = sql<number>`coalesce(-${models.objectId}, ${models.id})`;
+
+/**
+ * True for models that are found themselves, and for all files of an object if the object or any of
+ * its files is. Written in a way that SQLite starts with what is found and not with all models.
+ */
+const matches = (modelIds: SQL, objectIds: SQL) =>
+	sql`(${models.id} IN (${modelIds}) OR ${models.objectId} IN (
+		SELECT file.object_id FROM (${modelIds}) AS found CROSS JOIN models AS file ON file.id = found.id
+		WHERE file.object_id IS NOT NULL AND file.missing_since IS NULL
+		UNION ALL ${objectIds}
+	))`;
 
 /** In quotation marks, so that nothing is taken as an operator */
 const quote = (word: string) => `"${word.replaceAll('"', '""')}"`;
@@ -45,77 +68,107 @@ export function search(db: Db, query: SearchQuery, locale: Locale, userId: numbe
 		query.format ? eq(models.format, query.format) : undefined
 	];
 	for (const name of query.tags) {
+		const tag = sql`SELECT id FROM tags WHERE key = ${tagKey(name)}`;
 		conditions.push(
-			inArray(
-				models.id,
-				db
-					.select({ id: modelTags.modelId })
-					.from(modelTags)
-					.innerJoin(tags, eq(tags.id, modelTags.tagId))
-					.where(eq(tags.key, tagKey(name)))
+			matches(
+				sql`SELECT model_id AS id FROM model_tags WHERE tag_id = (${tag})`,
+				sql`SELECT object_id FROM object_tags WHERE tag_id = (${tag})`
 			)
 		);
 	}
 	for (const word of words) {
-		let inModel, inNote;
-		if (indexed.includes(word)) {
-			inModel = sql`models_search MATCH ${quote(word)}`;
-			inNote = sql`notes_search MATCH ${quote(word)}`;
-		} else {
-			const pattern = `%${word.replace(/[\\%_]/g, '\\$&')}%`;
-			inModel = sql`(title || char(10) || path || char(10) || tags || char(10) || source)
-				LIKE ${pattern} ESCAPE '\\'`;
-			inNote = sql`notes_search.text LIKE ${pattern} ESCAPE '\\'`;
-		}
-		// Each word can be in either place, but only the user's own notes count
+		const isIndexed = indexed.includes(word);
+		const pattern = `%${word.replace(/[\\%_]/g, '\\$&')}%`;
+		const found = (table: string, columns: string[]) =>
+			isIndexed
+				? sql`${sql.raw(table)} MATCH ${quote(word)}`
+				: sql`(${sql.raw(columns.map((name) => `${table}.${name}`).join(' || char(10) || '))})
+					LIKE ${pattern} ESCAPE '\\'`;
+		// Each word can be in another place, but only the user's own notes count
 		conditions.push(
-			sql`${models.id} IN (
-				SELECT rowid FROM models_search WHERE ${inModel}
-				UNION
-				SELECT notes.model_id FROM notes_search JOIN notes ON notes.id = notes_search.rowid
-				WHERE ${inNote} AND notes.user_id = ${userId}
-			)`
+			matches(
+				sql`SELECT rowid AS id FROM models_search
+					WHERE ${found('models_search', ['title', 'path', 'tags', 'source'])}
+					UNION ALL
+					SELECT notes.model_id FROM notes_search JOIN notes ON notes.id = notes_search.rowid
+					WHERE ${found('notes_search', ['text'])} AND notes.user_id = ${userId}`,
+				// Objects have negative ids in the index
+				sql`SELECT -rowid FROM models_search
+					WHERE ${found('models_search', ['title', 'tags', 'source'])} AND rowid < 0
+					UNION ALL
+					SELECT object_notes.object_id FROM object_notes_search
+					JOIN object_notes ON object_notes.id = object_notes_search.rowid
+					WHERE ${found('object_notes_search', ['text'])} AND object_notes.user_id = ${userId}`
+			)
 		);
 	}
 
-	const rows = db
-		.select({ id: models.id, path: models.path, title: models.title })
+	const files = db
+		.select({
+			id: models.id,
+			key: KEY,
+			path: models.path,
+			title: models.title,
+			size: models.size
+		})
 		.from(models)
 		.where(and(...conditions))
-		.orderBy(
-			...(query.sort === 'size' ? [desc(models.size)] : []),
-			desc(models.createdAt),
-			desc(models.id)
-		)
+		.orderBy(desc(models.createdAt), desc(models.id))
 		.all();
-	if (query.sort === 'relevance' && indexed.length) {
-		const ranks = rankModels(db, indexed);
-		rows.sort((a, b) => (ranks.get(a.id) ?? 0) - (ranks.get(b.id) ?? 0));
+	const ranks =
+		query.sort === 'relevance' && indexed.length
+			? rankModels(db, indexed)
+			: new Map<number, number>();
+	// Much faster than grouping in the database. An object takes the place of its newest file, and
+	// is as relevant as the best of its files and its own details.
+	const byKey = new Map<number, (typeof files)[number] & { rank: number }>();
+	for (const file of files) {
+		const rank = ranks.get(file.id) ?? 0;
+		const known = byKey.get(file.key);
+		if (known) {
+			known.size += file.size;
+			known.rank = Math.min(known.rank, rank);
+		} else {
+			byKey.set(file.key, { ...file, rank: Math.min(rank, ranks.get(file.key) ?? 0) });
+		}
 	}
+	const rows = [...byKey.values()];
+	if (ranks.size) rows.sort((a, b) => a.rank - b.rank);
+	if (query.sort === 'size') rows.sort((a, b) => b.size - a.size);
 	if (query.sort === 'name') {
 		const collator = new Intl.Collator(locale, { numeric: true });
-		const named = rows.map((row) => ({ row, name: row.title ?? nameOf(row.path) }));
+		const objectTitles = new Map(
+			db
+				.select()
+				.from(objects)
+				.all()
+				.map(({ id, title }) => [-id, title])
+		);
+		const named = rows.map((row) => ({
+			row,
+			name: objectTitles.get(row.key) ?? row.title ?? nameOf(row.path)
+		}));
 		named.sort((a, b) => collator.compare(a.name, b.name));
 		rows.splice(0, rows.length, ...named.map(({ row }) => row));
 	}
 
 	const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
 	const page = Math.min(query.page, pages);
-	const ids = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ id }) => id);
+	const keys = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ key }) => key);
 	const folderNames = page === 1 && !query.tags.length && !query.format ? words : [];
 	return {
 		total: rows.length,
 		page,
 		pages,
-		models: loadModels(db, ids),
+		entries: loadEntries(db, keys),
 		folders: findFolders(db, folderNames, query.folder, locale)
 	};
 }
 
 /**
  * The lower, the better. Matches in title, file name and tags count more than those in the source.
- * Models that are only found by their notes have no rank and come last. Kept out of the search
- * itself, where SQLite would compute it again for every model.
+ * What is only found by notes has no rank and comes last. Objects have negative ids. Kept out of
+ * the search itself, where SQLite would compute it again for every model.
  */
 function rankModels(db: Db, words: string[]): Map<number, number> {
 	const rows = db.all<{ id: number; rank: number }>(
@@ -125,27 +178,85 @@ function rankModels(db: Db, words: string[]): Map<number, number> {
 	return new Map(rows.map(({ id, rank }) => [id, rank]));
 }
 
-/** In the order of the ids */
-function loadModels(db: Db, ids: number[]): GalleryModel[] {
-	const tagNames = tagsOf(db, ids);
-	const rows = db
+/** In the order of the keys */
+function loadEntries(db: Db, keys: number[]): GalleryEntry[] {
+	const found = new Map<number, GalleryEntry>();
+	const modelIds = keys.filter((key) => key > 0);
+	for (const entry of loadModels(db, modelIds)) found.set(entry.id, entry);
+	const objectIds = keys.filter((key) => key < 0).map((key) => -key);
+	for (const entry of loadObjects(db, objectIds)) found.set(-entry.id, entry);
+	return keys.map((key) => found.get(key)!);
+}
+
+const previewOf = ({ models: model, contents }: FileRow) =>
+	contents?.preview ? `/previews/${model.checksum}` : null;
+
+type FileRow = ReturnType<typeof loadFiles>[number];
+
+const loadFiles = (db: Db, condition: SQL | undefined) =>
+	db
 		.select()
 		.from(models)
 		.leftJoin(contents, eq(contents.checksum, models.checksum))
-		.where(inArray(models.id, ids))
+		.where(and(condition, isNull(models.missingSince)))
 		.all();
-	const byId = new Map(rows.map((row) => [row.models.id, row]));
-	return ids.map((id) => {
-		const { models: model, contents } = byId.get(id)!;
-		return {
-			id,
-			title: model.title ?? nameOf(model.path),
-			folder: parentOf(model.path),
-			format: model.format,
-			preview: contents?.preview ? `/previews/${model.checksum}` : null,
-			tags: tagNames.get(id)!
-		};
-	});
+
+/** Those of the models that are not missing */
+function loadModels(db: Db, ids: number[]): GalleryEntry[] {
+	const tagNames = tagsOf(db, ids);
+	return loadFiles(db, inArray(models.id, ids)).map((row) => ({
+		kind: 'model',
+		id: row.models.id,
+		title: row.models.title ?? nameOf(row.models.path),
+		folder: parentOf(row.models.path),
+		formats: [row.models.format],
+		files: 1,
+		preview: previewOf(row),
+		tags: tagNames.get(row.models.id)!
+	}));
+}
+
+/** The files of an object that are not missing, sorted by title */
+export function filesOf(db: Db, objectId: number, locale: Locale): GalleryEntry[] {
+	const ids = db
+		.select({ id: models.id })
+		.from(models)
+		.where(and(eq(models.objectId, objectId), isNull(models.missingSince)))
+		.all();
+	const collator = new Intl.Collator(locale, { numeric: true });
+	return loadModels(
+		db,
+		ids.map(({ id }) => id)
+	).sort((a, b) => collator.compare(a.title, b.title));
+}
+
+function loadObjects(db: Db, ids: number[]): GalleryEntry[] {
+	const tagNames = objectTagsOf(db, ids);
+	const files = new Map<number, FileRow[]>(ids.map((id) => [id, []]));
+	for (const row of loadFiles(db, inArray(models.objectId, ids))) {
+		files.get(row.models.objectId!)!.push(row);
+	}
+	return db
+		.select()
+		.from(objects)
+		.where(inArray(objects.id, ids))
+		.all()
+		.map(({ id, title, coverId }) => {
+			const rows = files
+				.get(id)!
+				.sort((a, b) => (a.models.path < b.models.path ? -1 : 1))
+				.sort((a, b) => Number(b.models.id === coverId) - Number(a.models.id === coverId));
+			return {
+				kind: 'object',
+				id,
+				title,
+				folder: null,
+				formats: [...new Set(rows.map((row) => row.models.format))].sort(),
+				files: rows.length,
+				preview: rows.map(previewOf).find((preview) => preview) ?? null,
+				tags: tagNames.get(id)!
+			};
+		});
 }
 
 function findFolders(db: Db, words: string[], below: string, locale: Locale): string[] {

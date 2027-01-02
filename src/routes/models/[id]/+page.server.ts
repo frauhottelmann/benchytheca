@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { nameOf, parentOf } from '#lib/paths.ts';
 import { app } from '#lib/server/app.ts';
-import { contents, models } from '#lib/server/db/schema.ts';
+import { contents, models, objects } from '#lib/server/db/schema.ts';
 import { findCopies } from '#lib/server/library/browse.ts';
 import { allTags, saveMetadata, tagsOf } from '#lib/server/library/metadata.ts';
 import { notesOf, saveNotes } from '#lib/server/library/notes.ts';
@@ -11,11 +11,12 @@ import { orcaSlicerLink } from '#lib/server/slicer-links.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params, locals }) => {
-	const { db, scanner } = app();
+	const { db } = app();
 	const row = db
 		.select()
 		.from(models)
 		.leftJoin(contents, eq(contents.checksum, models.checksum))
+		.leftJoin(objects, eq(objects.id, models.objectId))
 		.where(eq(models.id, Number(params.id)))
 		.get();
 	if (!row) error(404);
@@ -44,9 +45,9 @@ export const load: PageServerLoad = ({ params, locals }) => {
 			trashed,
 			copies: missingSince ? [] : findCopies(db, checksum, path),
 			dimensions: width != null && depth != null && height != null ? [width, depth, height] : null,
-			preview: preview != null
+			preview: preview != null,
+			object: row.objects && { id: row.objects.id, title: row.objects.title }
 		},
-		writable: scanner.status().writable,
 		knownTags: allTags(db).map(({ name }) => name)
 	};
 };

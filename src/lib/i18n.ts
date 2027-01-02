@@ -196,8 +196,8 @@ const de = {
 	sorts: { relevance: 'Relevanz', newest: 'Neueste zuerst', name: 'Name', size: 'Größe' },
 	apply: 'Anwenden',
 	resetFilters: 'Filter zurücksetzen',
-	found: (n: number) => (n === 1 ? 'Ein Modell' : `${n} Modelle`),
-	nothingFound: 'Keine passenden Modelle.',
+	found: (n: number) => (n === 1 ? 'Ein Treffer' : `${n} Treffer`),
+	nothingFound: 'Nichts Passendes gefunden.',
 	pages: 'Seiten',
 	pageOf: (page: number, pages: number) => `Seite ${page} von ${pages}`,
 	previousPage: 'Zurück',
@@ -218,10 +218,39 @@ const de = {
 	metadataErrors: {
 		tooLong: 'Eine der Angaben ist zu lang.',
 		tagTooLong: 'Ein Tag darf höchstens 50 Zeichen haben.',
-		invalidSource: 'Die Quelle muss eine Webadresse sein.'
+		invalidSource: 'Die Quelle muss eine Webadresse sein.',
+		titleMissing: 'Der Titel fehlt.'
 	},
-	organize: 'Umbenennen, verschieben, löschen',
-	organizeSelected: 'Auswahl verschieben oder löschen',
+	object: 'Objekt',
+	partOf: 'Gehört zu:',
+	files: (n: number) => (n === 1 ? 'Eine Datei' : `${n} Dateien`),
+	filesOfObject: 'Dateien',
+	group: 'Zu einem Objekt zusammenfassen',
+	groupHint: (n: number) =>
+		n === 1
+			? 'Ein Modell ist ausgewählt. Die Galerie zeigt ein Objekt nur einmal statt jede Datei einzeln. Die Dateien bleiben, wo sie sind.'
+			: `${n} Modelle sind ausgewählt. Die Galerie zeigt ein Objekt nur einmal statt jede Datei einzeln. Die Dateien bleiben, wo sie sind.`,
+	groupedAlready: (titles: string) =>
+		`Ein Modell kann nur zu einem Objekt gehören. Hier wird es herausgenommen: ${titles}`,
+	newObject: 'Titel des neuen Objekts',
+	createObject: 'Objekt anlegen',
+	existingObject: 'Vorhandenes Objekt',
+	addToObject: 'Zu diesem Objekt hinzufügen',
+	downloadObject: 'Als ZIP herunterladen',
+	objectFilesGone: (n: number) =>
+		n === 1
+			? 'Eine weitere Datei fehlt oder liegt im Papierkorb.'
+			: `${n} weitere Dateien fehlen oder liegen im Papierkorb.`,
+	manageFiles: 'Dateien und Titelbild',
+	cover: 'Titelbild',
+	coverAutomatic: 'Automatisch',
+	setCover: 'Titelbild festlegen',
+	removeFromObject: 'Auswahl aus dem Objekt nehmen',
+	dissolve: 'Objekt auflösen',
+	dissolveConfirm:
+		'Titel, Tags und die Notizen aller Benutzer zu diesem Objekt entfernen. Die Dateien und ihre eigenen Angaben bleiben erhalten.',
+	organize: 'Verwalten',
+	organizeSelected: 'Auswahl verwalten',
 	selection: 'Auswahl',
 	nothingSelected: 'Es ist nichts ausgewählt.',
 	rename: 'Umbenennen',
@@ -473,8 +502,8 @@ const en: Messages = {
 	sorts: { relevance: 'Relevance', newest: 'Newest first', name: 'Name', size: 'Size' },
 	apply: 'Apply',
 	resetFilters: 'Reset filters',
-	found: (n) => (n === 1 ? 'One model' : `${n} models`),
-	nothingFound: 'No matching models.',
+	found: (n) => (n === 1 ? 'One result' : `${n} results`),
+	nothingFound: 'Nothing matches.',
 	pages: 'Pages',
 	pageOf: (page, pages) => `Page ${page} of ${pages}`,
 	previousPage: 'Previous',
@@ -495,10 +524,39 @@ const en: Messages = {
 	metadataErrors: {
 		tooLong: 'One of the entries is too long.',
 		tagTooLong: 'A tag can have 50 characters at most.',
-		invalidSource: 'The source must be a web address.'
+		invalidSource: 'The source must be a web address.',
+		titleMissing: 'The title is missing.'
 	},
-	organize: 'Rename, move, delete',
-	organizeSelected: 'Move or delete selected',
+	object: 'Object',
+	partOf: 'Part of:',
+	files: (n) => (n === 1 ? 'One file' : `${n} files`),
+	filesOfObject: 'Files',
+	group: 'Group into an object',
+	groupHint: (n) =>
+		n === 1
+			? 'One model is selected. The gallery shows an object once instead of each of its files. The files stay where they are.'
+			: `${n} models are selected. The gallery shows an object once instead of each of its files. The files stay where they are.`,
+	groupedAlready: (titles) =>
+		`A model can only belong to one object. It is taken out of: ${titles}`,
+	newObject: 'Title of the new object',
+	createObject: 'Create object',
+	existingObject: 'Existing object',
+	addToObject: 'Add to this object',
+	downloadObject: 'Download as ZIP',
+	objectFilesGone: (n) =>
+		n === 1
+			? 'One more file is missing or in the trash.'
+			: `${n} more files are missing or in the trash.`,
+	manageFiles: 'Files and cover image',
+	cover: 'Cover image',
+	coverAutomatic: 'Automatic',
+	setCover: 'Set cover image',
+	removeFromObject: 'Take selected out of the object',
+	dissolve: 'Dissolve object',
+	dissolveConfirm:
+		'Remove the title, tags and the notes of all users on this object. The files and their own details are kept.',
+	organize: 'Manage',
+	organizeSelected: 'Manage selected',
 	selection: 'Selection',
 	nothingSelected: 'Nothing is selected.',
 	rename: 'Rename',

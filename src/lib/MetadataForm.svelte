@@ -5,7 +5,8 @@
 	interface Props {
 		locale: Locale;
 		model: {
-			name: string;
+			/** Applies as long as there is no title. Without one, the title is required. */
+			name?: string;
 			title: string | null;
 			source: string;
 			license: string;
@@ -57,7 +58,13 @@
 	{/if}
 	<label>
 		{t.title}
-		<input name="title" value={values.title} placeholder={model.name} maxlength="200" />
+		<input
+			name="title"
+			value={values.title}
+			placeholder={model.name}
+			required={!model.name}
+			maxlength="200"
+		/>
 	</label>
 	<label>
 		{t.tags}

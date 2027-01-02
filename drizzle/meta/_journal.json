@@ -50,6 +50,13 @@
       "when": 1798886667635,
       "tag": "0006_trash",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1798891393394,
+      "tag": "0007_objects",
+      "breakpoints": true
     }
   ]
 }

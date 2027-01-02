@@ -171,7 +171,7 @@ function expectDescribed(id: number, path: string) {
 	expect(notesOf(db, 1, id)).toBe('Notiz');
 	for (const text of ['Titel Notiz', path]) {
 		const query = parseSearch(new URLSearchParams({ q: text }));
-		expect(search(db, query, 'de', 1).models.map(({ id }) => id)).toEqual([id]);
+		expect(search(db, query, 'de', 1).entries.map(({ id }) => id)).toEqual([id]);
 	}
 }
 

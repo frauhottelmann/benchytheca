@@ -7,6 +7,7 @@ import type { Db } from '../db/index.ts';
 import { models, trash, users } from '../db/schema.ts';
 import { AddError, locateFolder, type Library } from './add.ts';
 import { removeUnusedTags } from './metadata.ts';
+import { removeEmptyObjects } from './objects.ts';
 import { currentPath, locateEntry, place, type Entry } from './organize.ts';
 import { restoreRecords, trashRecords } from './records.ts';
 import { unindexModel } from './search-index.ts';
@@ -159,6 +160,7 @@ async function remove(db: Db, modelsDir: string, id: number): Promise<void> {
 			unindexModel(db, id);
 		}
 		db.delete(trash).where(eq(trash.id, item.id)).run();
+		removeEmptyObjects(db);
 		removeUnusedTags(db);
 	});
 }

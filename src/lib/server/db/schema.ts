@@ -100,6 +100,9 @@ export const models = sqliteTable(
 		missingSince: integer('missing_since', { mode: 'timestamp_ms' }),
 		/** Set while the file is in the trash. The path then leads there. */
 		trashId: integer('trash_id').references(() => trash.id, { onDelete: 'set null' }),
+		objectId: integer('object_id').references((): AnySQLiteColumn => objects.id, {
+			onDelete: 'set null'
+		}),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' })
 			.notNull()
 			.default(sql`(unixepoch() * 1000)`)
@@ -111,10 +114,21 @@ export const models = sqliteTable(
 			.where(sql`${table.missingSince} IS NULL`),
 		index('models_path_idx').on(table.path),
 		index('models_trash_idx').on(table.trashId),
+		index('models_object_idx').on(table.objectId),
 		index('models_folder_idx').on(table.folderId),
 		index('models_checksum_idx').on(table.checksum)
 	]
 );
+
+/** Groups of files that belong together. Each has at least one model, see objects.ts. */
+export const objects = sqliteTable('objects', {
+	id: integer('id').primaryKey(),
+	title: text('title').notNull(),
+	source: text('source').notNull().default(''),
+	license: text('license').notNull().default(''),
+	/** The model whose preview represents the object. Without one, the first that has a preview. */
+	coverId: integer('cover_id').references(() => models.id, { onDelete: 'set null' })
+});
 
 /** Files and folders that were deleted in the app and can be restored, see trash.ts */
 export const trash = sqliteTable('trash', {
@@ -149,6 +163,26 @@ export const notes = sqliteTable(
 	]
 );
 
+/** Personal notes of a user on an object, like those on models */
+export const objectNotes = sqliteTable(
+	'object_notes',
+	{
+		/** Also the rowid in the search index */
+		id: integer('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		objectId: integer('object_id')
+			.notNull()
+			.references(() => objects.id, { onDelete: 'cascade' }),
+		text: text('text').notNull()
+	},
+	(table) => [
+		uniqueIndex('object_notes_user_object_unique').on(table.userId, table.objectId),
+		index('object_notes_object_idx').on(table.objectId)
+	]
+);
+
 export const tags = sqliteTable(
 	'tags',
 	{
@@ -173,6 +207,22 @@ export const modelTags = sqliteTable(
 	(table) => [
 		primaryKey({ columns: [table.modelId, table.tagId] }),
 		index('model_tags_tag_idx').on(table.tagId)
+	]
+);
+
+export const objectTags = sqliteTable(
+	'object_tags',
+	{
+		objectId: integer('object_id')
+			.notNull()
+			.references(() => objects.id, { onDelete: 'cascade' }),
+		tagId: integer('tag_id')
+			.notNull()
+			.references(() => tags.id, { onDelete: 'cascade' })
+	},
+	(table) => [
+		primaryKey({ columns: [table.objectId, table.tagId] }),
+		index('object_tags_tag_idx').on(table.tagId)
 	]
 );
 

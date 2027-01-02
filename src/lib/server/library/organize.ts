@@ -1,9 +1,9 @@
 import { lstat, readdir, rename } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import type { AddErrorCode } from '#lib/i18n.ts';
 import { nameOf, parentOf } from '#lib/paths.ts';
-import { folders, models } from '../db/schema.ts';
+import { folders, models, objects } from '../db/schema.ts';
 import {
 	AddError,
 	childPath,
@@ -14,6 +14,7 @@ import {
 	translate,
 	type Library
 } from './add.ts';
+import { isBelow } from './browse.ts';
 import { moveRecords } from './records.ts';
 import { formatOf, isVisible, locate } from './walk.ts';
 
@@ -51,6 +52,33 @@ export function findEntries(
 			.filter(({ missingSince }) => !missingSince)
 			.map(({ id, path }) => ({ kind: 'file' as const, id, path }))
 	];
+}
+
+/** The models that are selected, alone or with their folder, and the objects they belong to */
+export function modelsIn(
+	{ db }: Pick<Library, 'db'>,
+	entries: Entry[]
+): { ids: number[]; objects: string[] } {
+	const ids = new Set<number>();
+	const titles = new Set<string>();
+	for (const { kind, id, path } of entries) {
+		const rows = db
+			.select({ id: models.id, title: objects.title })
+			.from(models)
+			.leftJoin(objects, eq(objects.id, models.objectId))
+			.where(
+				and(
+					isNull(models.missingSince),
+					kind === 'file' ? eq(models.id, id) : isBelow(models.path, path)
+				)
+			)
+			.all();
+		for (const { id, title } of rows) {
+			ids.add(id);
+			if (title) titles.add(title);
+		}
+	}
+	return { ids: [...ids], objects: [...titles] };
 }
 
 /** Where the entry is now, as an earlier change may have moved it */

@@ -52,7 +52,7 @@ const save = (path: string, values: Partial<Parameters<typeof saveMetadata>[2]>)
 const run = (address: string, userId = 1) =>
 	search(db, parseSearch(new URLSearchParams(address)), 'de', userId);
 const titles = (address: string, userId = 1) =>
-	run(address, userId).models.map(({ title }) => title);
+	run(address, userId).entries.map(({ title }) => title);
 
 describe('search', () => {
 	it('finds parts of words, in any order and in every field', async () => {

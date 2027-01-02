@@ -41,8 +41,7 @@ const names = (page: Page) => page.locator('tbody .name');
 const openFolder = (page: Page) => page.goto(`/folders/${encodeURIComponent(folder)}`);
 const select = (page: Page, name: string) =>
 	page.getByRole('checkbox', { name: `${name} auswählen`, exact: true }).check();
-const organize = (page: Page) =>
-	page.getByRole('button', { name: 'Auswahl verschieben oder löschen' }).click();
+const organize = (page: Page) => page.getByRole('button', { name: 'Auswahl verwalten' }).click();
 
 for (const javaScriptEnabled of [true, false]) {
 	test(`moves, deletes and restores, JavaScript ${javaScriptEnabled ? 'on' : 'off'}`, async ({
@@ -107,7 +106,7 @@ test('renames a file and a folder', async ({ page }) => {
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('heading', { name: 'Mein Titel' })).toBeVisible();
 
-	await page.getByRole('link', { name: 'Umbenennen, verschieben, löschen' }).click();
+	await page.getByRole('link', { name: 'Verwalten' }).click();
 	await expect(page.getByRole('textbox', { name: 'Name' })).toHaveValue('eins');
 	await page.getByRole('textbox', { name: 'Name' }).fill('zwei');
 	await page.getByRole('button', { name: 'Umbenennen' }).click();
@@ -119,7 +118,7 @@ test('renames a file and a folder', async ({ page }) => {
 	await expect(page.getByText('Größer.stl')).toBeVisible();
 
 	await page.goto(`/folders/${encodeURIComponent(folder)}/Ziel`);
-	await page.getByRole('link', { name: 'Umbenennen, verschieben, löschen' }).click();
+	await page.getByRole('link', { name: 'Verwalten' }).click();
 	await page.getByRole('textbox', { name: 'Name' }).fill('Neues Ziel');
 	await page.getByRole('button', { name: 'Umbenennen' }).click();
 	await page.getByRole('main').getByRole('link', { name: 'Neues Ziel' }).click();
