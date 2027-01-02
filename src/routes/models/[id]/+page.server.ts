@@ -7,6 +7,7 @@ import { findCopies } from '#lib/server/library/browse.ts';
 import { allTags, saveMetadata, tagsOf } from '#lib/server/library/metadata.ts';
 import { notesOf, saveNotes } from '#lib/server/library/notes.ts';
 import { originalPath } from '#lib/server/library/trash.ts';
+import { orcaSlicerLink } from '#lib/server/slicer-links.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params, locals }) => {
@@ -51,6 +52,18 @@ export const load: PageServerLoad = ({ params, locals }) => {
 };
 
 export const actions: Actions = {
+	openInSlicer: ({ params, url }) => {
+		const { db, slicerLinks } = app();
+		const model = db
+			.select()
+			.from(models)
+			.where(eq(models.id, Number(params.id)))
+			.get();
+		if (!model || model.missingSince) error(404);
+		return {
+			slicerLink: orcaSlicerLink(url.origin, slicerLinks.create(model.id), nameOf(model.path))
+		};
+	},
 	saveNotes: async ({ params, request, locals }) => {
 		const { db } = app();
 		const id = Number(params.id);

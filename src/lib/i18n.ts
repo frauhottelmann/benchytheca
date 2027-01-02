@@ -86,6 +86,12 @@ const de = {
 	format: 'Format',
 	size: 'Größe',
 	download: 'Herunterladen',
+	openInSlicer: 'In OrcaSlicer öffnen',
+	slicerOpens:
+		'OrcaSlicer sollte sich jetzt öffnen und die Datei laden. Falls nicht, ist es vielleicht nicht installiert. Lade die Datei dann herunter oder versuche es noch einmal:',
+	slicerOpen: 'OrcaSlicer öffnen',
+	slicerLinkInvalid:
+		'Dieser Link ist abgelaufen. Öffne das Modell noch einmal aus Benchytheca heraus.',
 	downloadFolder: 'Ordner als ZIP herunterladen',
 	missing: 'Fehlt',
 	alsoIn: 'Gleicher Inhalt:',
@@ -363,6 +369,11 @@ const en: Messages = {
 	format: 'Format',
 	size: 'Size',
 	download: 'Download',
+	openInSlicer: 'Open in OrcaSlicer',
+	slicerOpens:
+		'OrcaSlicer should now open and load the file. If it does not, it may not be installed. Download the file instead, or try again:',
+	slicerOpen: 'Open OrcaSlicer',
+	slicerLinkInvalid: 'This link has expired. Open the model from Benchytheca again.',
 	downloadFolder: 'Download folder as ZIP',
 	missing: 'Missing',
 	alsoIn: 'Same content:',

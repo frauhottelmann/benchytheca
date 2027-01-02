@@ -77,7 +77,7 @@ for (const role of ['viewer', 'editor'] satisfies Role[]) {
 		const headers = { origin: baseURL!, accept: 'text/html' };
 		for (const [key, needed] of Object.entries(ACCESS)) {
 			const [method, route] = key.split(' ');
-			const address = route.replace('[...path]', 'x').replace(/\[\w+\]/, '999999999');
+			const address = route.replace('[...path]', 'x').replace(/\[\w+\]/g, '999999999');
 			const options = { method, headers, maxRedirects: 0, form: method === 'GET' ? undefined : {} };
 			const allowed = needed === 'public' || atLeast(role, needed);
 			if (!allowed) {

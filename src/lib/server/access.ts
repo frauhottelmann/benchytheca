@@ -13,6 +13,8 @@ export const ACCESS: Record<string, Role | 'public'> = {
 	'POST /login/code': 'public',
 	'GET /language': 'public',
 	'POST /language': 'public',
+	// Needs a key that is only given to users, see slicer-links.ts
+	'GET /slicer/[key]/[name]': 'public',
 
 	'GET /': 'viewer',
 	'GET /logout': 'viewer',
@@ -30,6 +32,7 @@ export const ACCESS: Record<string, Role | 'public'> = {
 	'GET /search': 'viewer',
 	'GET /models/[id]': 'viewer',
 	'POST /models/[id]?/saveNotes': 'viewer',
+	'POST /models/[id]?/openInSlicer': 'viewer',
 	'GET /models/[id]/file': 'viewer',
 	'GET /download/[...path]': 'viewer',
 	'GET /previews/[checksum]': 'viewer',

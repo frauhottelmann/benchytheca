@@ -108,6 +108,11 @@ Admins find "Manage users" under their own name at the top of the page. The app 
 - Files above 100 MB are only loaded when you ask for it.
 - Colors in 3MF files are not shown.
 
+### Opening models in a slicer
+
+- **OrcaSlicer:** "Open in OrcaSlicer" on the page of a model starts OrcaSlicer on your computer, which then downloads the file. For this, `ORIGIN` must be an address that your computer can reach. The link is valid for ten minutes and for this one file only, without signing in. On Linux, the AppImage does not register itself for such links, so the button only works with the Flatpak or after you have set that up yourself. If a proxy in front of the app asks for a sign-in of its own, exclude `/slicer/` from it.
+- **PrusaSlicer:** It only accepts links from a few websites such as Printables, so there is no button for it. Download the file and open it. If PrusaSlicer is the default program for STL, 3MF and STEP files, you can tell most browsers to open downloads of these types automatically.
+
 ### Behind a reverse proxy
 
 You can use any proxy. Set `ORIGIN` to the public address, for example `https://models.example.com`. Many proxies limit the size of uploads on their own, nginx for example to 1 MB (`client_max_body_size`).

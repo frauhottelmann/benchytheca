@@ -272,15 +272,28 @@ Copies share them, moved files keep them, and changed files get new ones.
 
 ## Open in slicer
 
-- A button on the model page opens the model in an installed slicer through its own link type,
-  for example `orcaslicer://`. Which slicer it is can be chosen once per browser.
-- The slicer downloads the file itself and is not signed in. The app therefore creates a link
-  with a random key that is valid for one file and a few minutes.
-- To be checked before building: which of OrcaSlicer, Bambu Studio, PrusaSlicer and Cura accept
-  files from any address, also over plain HTTP and for STEP, on Windows, macOS and Linux.
-  Some are known to only accept certain websites. Only slicers that work are offered.
+- A button on the model page opens the model in OrcaSlicer, through its own link type
+  `orcaslicer://`. This also works over plain HTTP and for STL, 3MF and STEP.
+- OrcaSlicer downloads the file itself and is not signed in. The app therefore creates a link
+  with a random key that is valid for one file and ten minutes. These links are only kept in
+  memory. The file name in them is reduced to plain characters, since OrcaSlicer decodes the
+  address in a simple way.
+- On Windows and macOS, OrcaSlicer registers the link type itself. On Linux the Flatpak does,
+  the AppImage does not.
 - Browsers do not report whether a slicer is installed. The download therefore always stays
-  next to the button, and on phones it is the main way.
+  next to the button. The button is hidden on phones and tablets.
+
+What the source code of the slicers says, checked in January 2027:
+
+| Slicer | Accepts files from |
+| --- | --- |
+| OrcaSlicer 2.5.5 | any address |
+| PrusaSlicer 2.9.8 | only Printables, Thingiverse, Cults3D and a site of Prusa, only HTTPS |
+| Bambu Studio 2.9 | any address after a question, but only 3MF |
+| Cura (main branch) | any address, no STEP |
+
+There is no button for PrusaSlicer because it would only lead to an error. The README describes
+the way through the download instead. Bambu Studio and Cura can follow if someone needs them.
 
 ## Objects
 
@@ -327,7 +340,6 @@ Copies share them, moved files keep them, and changed files get new ones.
 
 Planned for the next versions:
 
-- `download_links`: key, model, expiry
 - `objects`: title, source, license, cover. `models` gets a reference to its object.
 - `object_tags`
 - `collections`: user, name, description
@@ -336,7 +348,8 @@ Planned for the next versions:
 
 ## Steps
 
-Steps 1 to 8 are done.
+Steps 1 to 8 are done. Step 9 is built. OrcaSlicer 2.5.5 on Linux has loaded files through the links, but the button
+has not been tried on a real computer yet.
 
 1. **Skeleton:** SvelteKit, database, sign-in, Dockerfile, `compose.yaml`, CI.
    Done when `docker compose up` starts the app, sign-in works, and CI builds and starts
