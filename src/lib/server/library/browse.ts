@@ -6,6 +6,7 @@ import type { Db } from '../db/index.ts';
 import { contents, folders, models } from '../db/schema.ts';
 
 export interface TreeNode {
+	id: number;
 	path: string;
 	name: string;
 	/** Only filled along the way to the current folder */
@@ -28,6 +29,7 @@ export interface ModelEntry {
 }
 
 export interface FolderView {
+	id: number;
 	tree: TreeNode[];
 	subfolders: TreeNode[];
 	models: ModelEntry[];
@@ -45,9 +47,10 @@ export function viewFolder(db: Db, path: string, locale: Locale): FolderView | u
 		.select({ id: folders.id })
 		.from(folders)
 		.where(inArray(folders.path, withAncestors(path)));
-	const nodes = new Map<string, TreeNode>([['', { path: '', name: '', children: [] }]]);
+	const nodes = new Map<string, TreeNode>([['', { id: 0, path: '', name: '', children: [] }]]);
 	const visible = db.select().from(folders).where(inArray(folders.parentId, open)).all();
-	for (const { path } of visible) nodes.set(path, { path, name: nameOf(path), children: [] });
+	for (const { id, path } of visible)
+		nodes.set(path, { id, path, name: nameOf(path), children: [] });
 	for (const { path } of visible) nodes.get(parentOf(path))!.children.push(nodes.get(path)!);
 	for (const { children } of nodes.values()) children.sort(byName);
 
@@ -58,6 +61,7 @@ export function viewFolder(db: Db, path: string, locale: Locale): FolderView | u
 		.where(eq(models.folderId, folder.id))
 		.all();
 	return {
+		id: folder.id,
 		tree: nodes.get('')!.children,
 		subfolders: nodes.get(path)!.children,
 		models: rows

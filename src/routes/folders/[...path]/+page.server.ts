@@ -7,7 +7,7 @@ import { countIssues } from '#lib/server/library/cleanup.ts';
 import { pendingPreviews } from '#lib/server/library/previews.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const EMPTY: FolderView = { tree: [], subfolders: [], models: [] };
+const EMPTY: FolderView = { id: 0, tree: [], subfolders: [], models: [] };
 
 export const load: PageServerLoad = ({ params, locals }) => {
 	const { db, scanner } = app();

@@ -46,7 +46,7 @@ const describe = (path: string, title: string, tags = '') =>
 
 it('finds nothing in a tidy library', async () => {
 	await add({ 'a.stl': 'a', 'b.stl': 'b' });
-	expect(countIssues(db)).toEqual({ missing: 0, duplicates: 0 });
+	expect(countIssues(db)).toEqual({ missing: 0, duplicates: 0, trash: 0 });
 	expect(listMissing(db, 1)).toEqual({ total: 0, page: 1, pages: 1, entries: [] });
 	expect(listDuplicates(db, 1)).toEqual({ total: 0, page: 1, pages: 1, extra: 0, entries: [] });
 });
@@ -73,7 +73,7 @@ it('lists duplicates by the space they waste', async () => {
 	// Missing files take up no space
 	rmSync(join(root, 'd.stl'));
 	await scan();
-	expect(countIssues(db)).toEqual({ missing: 1, duplicates: 1 });
+	expect(countIssues(db)).toEqual({ missing: 1, duplicates: 1, trash: 0 });
 });
 
 it('lists missing files, where they went and what would be lost', async () => {

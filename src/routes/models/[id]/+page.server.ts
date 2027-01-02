@@ -6,10 +6,11 @@ import { contents, models } from '#lib/server/db/schema.ts';
 import { findCopies } from '#lib/server/library/browse.ts';
 import { allTags, saveMetadata, tagsOf } from '#lib/server/library/metadata.ts';
 import { notesOf, saveNotes } from '#lib/server/library/notes.ts';
+import { originalPath } from '#lib/server/library/trash.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ params, locals }) => {
-	const { db } = app();
+	const { db, scanner } = app();
 	const row = db
 		.select()
 		.from(models)
@@ -18,7 +19,9 @@ export const load: PageServerLoad = ({ params, locals }) => {
 		.get();
 	if (!row) error(404);
 
-	const { id, path, format, size, checksum, missingSince, folderId } = row.models;
+	const { id, format, size, checksum, missingSince, folderId } = row.models;
+	const path = originalPath(db, row.models);
+	const trashed = row.models.trashId !== null;
 	const { title, source, license } = row.models;
 	const { width, depth, height, preview } = row.contents ?? {};
 	return {
@@ -37,10 +40,12 @@ export const load: PageServerLoad = ({ params, locals }) => {
 			size,
 			checksum,
 			missing: missingSince !== null,
+			trashed,
 			copies: missingSince ? [] : findCopies(db, checksum, path),
 			dimensions: width != null && depth != null && height != null ? [width, depth, height] : null,
 			preview: preview != null
 		},
+		writable: scanner.status().writable,
 		knownTags: allTags(db).map(({ name }) => name)
 	};
 };

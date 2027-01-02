@@ -5,6 +5,7 @@ import type { Db } from '../db/index.ts';
 import { scans } from '../db/schema.ts';
 import { removeUnusedPreviews, takeEmbeddedPreviews } from './previews.ts';
 import { ScanError, scanLibrary } from './scan.ts';
+import { purgeExpired } from './trash.ts';
 
 const KEPT_SCANS = 50;
 
@@ -13,7 +14,7 @@ export interface ScanStatus {
 	/** Undefined while the folders are still being listed */
 	progress?: { done: number; total: number };
 	last?: typeof scans.$inferSelect;
-	/** Whether folders and models can be added */
+	/** Whether files and folders can be added and changed */
 	writable: boolean;
 }
 
@@ -26,6 +27,10 @@ export class Scanner {
 	private writable?: boolean;
 	private addedMeanwhile = new Set<string>();
 	private readonly stopping = new AbortController();
+	private interrupt = new AbortController();
+	private held = false;
+	/** Ends when the last change that was requested so far is done */
+	private changes: Promise<unknown> = Promise.resolve();
 
 	constructor(
 		private readonly db: Db,
@@ -37,7 +42,7 @@ export class Scanner {
 	/** Starts a scan. If one is running, another follows, as it may have passed the change already. */
 	request(): void {
 		if (this.stopping.signal.aborted) return;
-		if (this.current) {
+		if (this.current || this.held) {
 			this.again = true;
 			return;
 		}
@@ -45,12 +50,45 @@ export class Scanner {
 		this.current = this.run().finally(() => {
 			this.current = undefined;
 			this.progress = undefined;
-			if (this.again) {
-				this.again = false;
-				this.request();
-			} else if (this.intervalMinutes > 0 && !this.stopping.signal.aborted) {
-				this.timer = setTimeout(() => this.request(), this.intervalMinutes * 60_000);
-				this.timer.unref();
+			if (!this.held) this.continue();
+		});
+	}
+
+	private continue(): void {
+		if (this.again) {
+			this.again = false;
+			this.request();
+		} else if (this.intervalMinutes > 0 && !this.stopping.signal.aborted) {
+			this.timer = setTimeout(() => this.request(), this.intervalMinutes * 60_000);
+			this.timer.unref();
+		}
+	}
+
+	/** Runs changes to the model folder and their records one after the other. */
+	changing<T>(work: () => Promise<T>): Promise<T> {
+		const result = this.changes.then(work);
+		this.changes = result.catch(() => {});
+		return result;
+	}
+
+	/**
+	 * For changes that a scan must not see halfway, such as moving a folder. A running scan is
+	 * broken off and starts again afterwards. It only reads again what it had not finished.
+	 */
+	paused<T>(work: () => Promise<T>): Promise<T> {
+		return this.changing(async () => {
+			this.held = true;
+			clearTimeout(this.timer);
+			if (this.current) {
+				this.again = true;
+				this.interrupt.abort();
+				await this.current;
+			}
+			try {
+				return await work();
+			} finally {
+				this.held = false;
+				this.continue();
 			}
 		});
 	}
@@ -78,7 +116,8 @@ export class Scanner {
 
 	private async run(): Promise<void> {
 		const startedAt = new Date();
-		const signal = this.stopping.signal;
+		this.interrupt = new AbortController();
+		const signal = AbortSignal.any([this.stopping.signal, this.interrupt.signal]);
 		this.addedMeanwhile = new Set();
 		await this.checkWritable();
 		try {
@@ -96,6 +135,7 @@ export class Scanner {
 				unsettled: result.unsettled
 			});
 			console.log('Scan finished:', JSON.stringify(result));
+			await this.emptyExpired();
 			await this.updatePreviews(signal);
 		} catch (error) {
 			// The database may be closed by now
@@ -106,6 +146,15 @@ export class Scanner {
 				finishedAt: new Date(),
 				error: error instanceof ScanError ? error.code : 'unexpected'
 			});
+		}
+	}
+
+	private async emptyExpired(): Promise<void> {
+		if (!this.writable) return;
+		try {
+			await purgeExpired(this.db, this.root);
+		} catch (error) {
+			console.error('Emptying the trash failed:', error);
 		}
 	}
 
@@ -131,7 +180,7 @@ export class Scanner {
 			const user = `${process.getuid?.()}:${process.getgid?.()}`;
 			console.warn(
 				`The app cannot write to the model folder (${code}, running as ${user}). ` +
-					'Uploads and new folders are turned off.'
+					'Uploads and all other changes to files are turned off.'
 			);
 		}
 	}

@@ -17,6 +17,9 @@ const SYSTEM_FOLDERS = new Set(['@eaDir', '#recycle', '#snapshot', 'lost+found']
 /** Whether the app shows files and folders with this name */
 export const isVisible = (name: string) => !name.startsWith('.') && !SYSTEM_FOLDERS.has(name);
 
+/** In the model folder, so that deleting only renames. The dot hides it from scans. */
+export const TRASH_FOLDER = '.benchytheca-trash';
+
 /** Uploads are written under such a name first. The dot hides them from scans. */
 export const temporaryName = () => `.benchytheca-upload-${randomUUID()}`;
 const TEMPORARY = /^\.benchytheca-upload-[0-9a-f-]{36}$/;

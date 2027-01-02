@@ -11,8 +11,7 @@ folders and models can also be added in the app.
   app. The app shows the structure exactly as it is on disk.
 - **Every file is a model** with its own title, notes, tags and preview image. Folders are
   purely structure.
-- **Nothing is lost by accident.** So far the app only adds: it creates folders and stores
-  uploaded files. From step 8 on it also renames, moves and deletes, but only when asked
+- **Nothing is lost by accident.** The app only renames, moves and deletes files when asked
   to. It never overwrites a file, and deleted files go to a trash first.
 - **Metadata is kept separately.** Titles, notes, tags and preview images live in the
   app's data folder.
@@ -197,7 +196,7 @@ Copies share them, moved files keep them, and changed files get new ones.
 - An entry of a missing file can be removed, including its metadata. An entry whose file
   exists cannot be removed, since the next scan would add it again.
 - Duplicates are files with the same checksum, sorted by the space their copies take up.
-  The app does not delete files until step 8.
+  Copies can be moved to the trash there, but never the last one.
 
 ## Users
 
@@ -260,14 +259,16 @@ Copies share them, moved files keep them, and changed files get new ones.
   own, the app says that it cannot move files there instead of copying them.
 - Deleting moves files to `.benchytheca-trash` in the model folder. Scans ignore it, as they
   do all hidden folders. The trash can be viewed, restored from and emptied in the app. Files
-  are removed for good after 30 days.
+  are removed for good after 30 days, as part of a scan.
 - Metadata is kept until a file is removed from the trash for good. If the original folder is
   gone, restoring creates it again.
 - Deleting a folder also affects files that the app does not show, such as photos or G-code.
   The app names their number before it asks for confirmation, and they go to the trash as well.
-- The list of duplicates gets a button to delete copies. The last copy cannot be deleted there.
+- The list of duplicates has a button to delete copies. The last copy cannot be deleted there.
 - The trash shows who deleted something and when.
-- With a read-only model folder, all of this is hidden, like uploads are today.
+- Changes run one after the other. A running scan is broken off for them and starts again
+  afterwards, so that it never sees a change halfway.
+- With a read-only model folder, all of this is hidden, like uploads.
 
 ## Open in slicer
 
@@ -314,7 +315,7 @@ Copies share them, moved files keep them, and changed files get new ones.
 
 - `folders`: relative path, parent folder
 - `models`: folder, relative path, format, size, modification time, checksum, title,
-  source, license, missing since, timestamps
+  source, license, missing since, trash entry, timestamps
 - `contents`: checksum, dimensions, preview image
 - `tags`, `model_tags`
 - `users`: name, role, password hash, TOTP secret.
@@ -322,10 +323,10 @@ Copies share them, moved files keep them, and changed files get new ones.
 - `notes`: user, model, text. They have a search index of their own.
 - `sessions`: user, hash of the cookie, expiry
 - `scans`: start, end, result, errors
+- `trash`: file or folder, original path, folder in the trash, user, time of deletion
 
 Planned for the next versions:
 
-- `trash`: model or folder, original path, path in the trash, user, time of deletion
 - `download_links`: key, model, expiry
 - `objects`: title, source, license, cover. `models` gets a reference to its object.
 - `object_tags`
@@ -335,7 +336,7 @@ Planned for the next versions:
 
 ## Steps
 
-Steps 1 to 7 are done.
+Steps 1 to 8 are done.
 
 1. **Skeleton:** SvelteKit, database, sign-in, Dockerfile, `compose.yaml`, CI.
    Done when `docker compose up` starts the app, sign-in works, and CI builds and starts

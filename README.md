@@ -59,6 +59,8 @@ Admins find "Manage users" under their own name at the top of the page. The app 
 | Keep personal notes                             | yes    | yes    | yes   |
 | Upload, create folders, scan, edit details      |        | yes    | yes   |
 | See missing files and duplicates, clean them up |        | yes    | yes   |
+| Rename, move, delete, restore                   |        | yes    | yes   |
+| Empty the trash                                 |        |        | yes   |
 | Manage users                                    |        |        | yes   |
 
 - Notes are personal and not shown to anyone else in the app. Titles, tags, sources and licenses are shared.
@@ -71,7 +73,7 @@ Admins find "Manage users" under their own name at the top of the page. The app 
 
 ### How scanning works
 
-- The app shows STL, 3MF and STEP files (`.step`, `.stp`). It never overwrites, moves or deletes your files.
+- The app shows STL, 3MF and STEP files (`.step`, `.stp`). Scanning never changes your files.
 - Moved and renamed files are recognized by their content. Files that disappear are marked as missing.
 - Hidden files and folders, system folders of NAS devices such as `@eaDir`, and symbolic links are ignored.
 - If the model folder is unreachable or suddenly empty, for example because a drive is not mounted, nothing is changed.
@@ -81,14 +83,23 @@ Admins find "Manage users" under their own name at the top of the page. The app 
 - If a name is already taken, nothing is overwritten and the app suggests a free name.
 - If a file with the same content is already in the library, the app shows where it is. You can still save another copy.
 - Unfinished uploads are named `.benchytheca-upload-…`. The app removes them itself, after a crash with the first scan after a day.
-- If the app cannot write to the model folder, it hides uploads and new folders and says why in the log (`docker compose logs`). To turn both off on purpose, add `:ro` after `/models` in `compose.yaml`.
+- If the app cannot write to the model folder, it hides uploads, new folders and everything else that changes files, and says why in the log (`docker compose logs`). To turn all of this off on purpose, add `:ro` after `/models` in `compose.yaml`.
+
+### Renaming, moving and deleting
+
+- Select files and folders in the folder view, or open "Rename, move, delete" on the page of a model or folder. Titles, tags and notes stay with the files.
+- Nothing is ever overwritten. If a name is taken, the app suggests a free one. The extension of a file cannot be changed.
+- Deleted files go to the hidden folder `.benchytheca-trash` in the model folder, so they still take up space. They can be restored from the trash, together with their titles, tags and notes.
+- What has been in the trash for more than 30 days is deleted for good by the next scan. An admin can also do that earlier. To keep files longer, restore them.
+- Deleting or moving a folder includes files that the app does not show, such as photos. The app tells you how many there are before you delete.
+- Files can only be moved within one drive. If you mount another drive as a subfolder of `/models`, the app cannot move files there or delete files on it.
 
 ### Searching and organizing
 
 - "All models" shows a gallery that can be searched, sorted and filtered by folder, tags and format. The search also finds parts of words, in titles, file and folder names, tags, notes and sources.
-- Titles, tags, notes, sources and licenses are kept in the database. Your files are not changed, and moved or renamed files keep them.
+- Titles, tags, notes, sources and licenses are kept in the database. Editing them does not change your files, and moved or renamed files keep them.
 
-- The folder view tells you about missing files and duplicates. You can remove entries of missing files, which also removes their title, tags and the notes of all users. The app shows duplicates but does not delete them.
+- The folder view tells you about missing files and duplicates. You can remove entries of missing files, which also removes their title, tags and the notes of all users. Copies of duplicates can be moved to the trash, but never the last one.
 
 ### 3D view and preview images
 
@@ -189,7 +200,7 @@ This also works on a new computer. Put the model folder and `.env` in place firs
    docker compose up --detach
    ```
 
-The next scan compares the restored database with the model folder. Files that were moved since the backup are recognized by their content and keep their titles and tags.
+The next scan compares the restored database with the model folder. Files that were moved since the backup are recognized by their content and keep their titles and tags. Files that were deleted or restored since then may not match the list in the trash. They are still in `.benchytheca-trash` in the model folder.
 
 ### Updating
 
