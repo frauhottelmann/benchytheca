@@ -4,6 +4,7 @@ import { nameOf, parentOf } from '#lib/paths.ts';
 import { app } from '#lib/server/app.ts';
 import { contents, models, objects } from '#lib/server/db/schema.ts';
 import { findCopies } from '#lib/server/library/browse.ts';
+import { collectionsOf, setCollections } from '#lib/server/library/collections.ts';
 import { allTags, saveMetadata, tagsOf } from '#lib/server/library/metadata.ts';
 import { notesOf, saveNotes } from '#lib/server/library/notes.ts';
 import { originalPath } from '#lib/server/library/trash.ts';
@@ -48,6 +49,7 @@ export const load: PageServerLoad = ({ params, locals }) => {
 			preview: preview != null,
 			object: row.objects && { id: row.objects.id, title: row.objects.title }
 		},
+		collections: collectionsOf(db, locals.user!.id, 'model', id, locals.locale),
 		knownTags: allTags(db).map(({ name }) => name)
 	};
 };
@@ -64,6 +66,19 @@ export const actions: Actions = {
 		return {
 			slicerLink: orcaSlicerLink(url.origin, slicerLinks.create(model.id), nameOf(model.path))
 		};
+	},
+	setCollections: async ({ params, request, locals }) => {
+		const { db } = app();
+		const id = Number(params.id);
+		if (!db.select().from(models).where(eq(models.id, id)).get()) error(404);
+		const form = await request.formData();
+		const values = {
+			chosen: form.getAll('collection').map(Number),
+			newName: String(form.get('newCollection') ?? '')
+		};
+		const problem = setCollections(db, locals.user!.id, 'model', id, values);
+		if (problem) return fail(400, { rejectedCollections: { problem, ...values } });
+		redirect(303, `/models/${id}`);
 	},
 	saveNotes: async ({ params, request, locals }) => {
 		const { db } = app();

@@ -56,7 +56,7 @@ Admins find "Manage users" under their own name at the top of the page. The app 
 |                                                 | Viewer | Editor | Admin |
 | ----------------------------------------------- | ------ | ------ | ----- |
 | View, search and download models                | yes    | yes    | yes   |
-| Keep personal notes                             | yes    | yes    | yes   |
+| Keep personal notes and collections             | yes    | yes    | yes   |
 | Upload, create folders, scan, edit details      |        | yes    | yes   |
 | See missing files and duplicates, clean them up |        | yes    | yes   |
 | Rename, move, delete, restore                   |        | yes    | yes   |
@@ -97,7 +97,7 @@ Admins find "Manage users" under their own name at the top of the page. The app 
 
 ### Searching and organizing
 
-- "All models" shows a gallery that can be searched, sorted and filtered by folder, tags and format. The search also finds parts of words, in titles, file and folder names, tags, notes and sources.
+- "All models" shows a gallery that can be searched, sorted and filtered by folder, tags, format and collection. The search also finds parts of words, in titles, file and folder names, tags, notes and sources.
 - Titles, tags, notes, sources and licenses are kept in the database. Editing them does not change your files, and moved or renamed files keep them.
 
 - The folder view tells you about missing files and duplicates. You can remove entries of missing files, which also removes their title, tags and the notes of all users. Copies of duplicates can be moved to the trash, but never the last one.
@@ -115,6 +115,12 @@ Admins find "Manage users" under their own name at the top of the page. The app 
 - The gallery and the search show an object once instead of each of its files. It is found by its own title, tags, notes and source and by those of its files. The folder view still shows every file.
 - Files are not moved, and a file can only belong to one object. An object can be downloaded as a ZIP.
 - Dissolving an object removes its own title, tags and the notes of all users on it. The files and their details are kept. An object also disappears when its last file is taken out or deleted for good.
+
+### Collections
+
+- A collection is a personal list of models and objects, for example "Gifts" or "To print". Nobody else sees your collections, and every role can have them.
+- Add a model or object on its page under "Add to a collection", or select files and folders in the folder view and choose "Collect selected". The gallery can be filtered by collection.
+- Taking something out of a collection or deleting the collection does not change any files.
 
 ### Opening models in a slicer
 
@@ -161,7 +167,7 @@ To use it only in your home network, set `DOMAIN` to a name ending in `.home.arp
 There are two things to back up. With the Caddy example, the certificates do not need a backup, as Caddy requests new ones.
 
 - **Your model folder** (`MODELS_PATH`). These are ordinary files, so include them in the backup you already have.
-- **The Docker volume `data`.** It contains the preview images and the database with users, titles, notes, tags, sources and licenses. Keep the backup safe, as it also contains the secrets of second factors.
+- **The Docker volume `data`.** It contains the preview images and the database with users, titles, notes, collections, tags, sources and licenses. Keep the backup safe, as it also contains the secrets of second factors.
 
 Run the following commands in the folder with `compose.yaml`. The app has to be stopped briefly, as copying a database that is in use can damage the copy.
 

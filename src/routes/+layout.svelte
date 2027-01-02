@@ -27,6 +27,9 @@
 		<nav aria-label={t.mainMenu}>
 			<a href="/folders" aria-current={section === 'folders' ? 'page' : undefined}>{t.folders}</a>
 			<a href="/search" aria-current={section === 'search' ? 'page' : undefined}>{t.allModels}</a>
+			<a href="/collections" aria-current={section === 'collections' ? 'page' : undefined}>
+				{t.collections}
+			</a>
 		</nav>
 		{#if section !== 'search'}
 			<search>

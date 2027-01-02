@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import Gallery from '#lib/Gallery.svelte';
+	import CollectionPicker from '#lib/CollectionPicker.svelte';
 	import { messages } from '#lib/i18n.ts';
 	import MetadataForm from '#lib/MetadataForm.svelte';
 	import Notes from '#lib/Notes.svelte';
@@ -13,6 +14,9 @@
 	const object = $derived(data.object);
 	const mayEdit = $derived(atLeast(data.user!.role, 'editor'));
 	const rejected = $derived(form && 'rejected' in form ? form.rejected : undefined);
+	const rejectedCollections = $derived(
+		form && 'rejectedCollections' in form ? form.rejectedCollections : undefined
+	);
 	const rejectedNotes = $derived(form && 'rejectedNotes' in form ? form.rejectedNotes : undefined);
 	const covers = $derived(data.files.filter(({ preview }) => preview));
 </script>
@@ -55,6 +59,12 @@
 	{/if}
 
 	<Notes locale={data.locale} id={object.id} notes={object.notes} rejected={rejectedNotes} />
+	<CollectionPicker
+		locale={data.locale}
+		id={object.id}
+		collections={data.collections}
+		rejected={rejectedCollections}
+	/>
 
 	<h2>{t.files(data.files.length)}</h2>
 	{#if data.files.length}

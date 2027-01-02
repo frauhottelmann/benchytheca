@@ -100,7 +100,7 @@ for (const role of ['viewer', 'editor'] satisfies Role[]) {
 	});
 }
 
-test('shares models, but not notes', async ({ page, browser, baseURL }) => {
+test('shares models, but neither notes nor collections', async ({ page, browser, baseURL }) => {
 	const dir = join(modelsDir, name);
 	await mkdir(dir, { recursive: true });
 	await writeFile(join(dir, `${word}.stl`), word);
@@ -127,6 +127,28 @@ test('shares models, but not notes', async ({ page, browser, baseURL }) => {
 		await page.goto(`/search?q=${word}`);
 		await page.getByRole('link', { name: `${word}.stl` }).click();
 		await expect(page.getByText('Notizen hinzufügen')).toBeVisible();
+
+		await own.goto(`/folders/${encodeURIComponent(name)}`);
+		await expect(own.getByRole('button', { name: 'Auswahl verwalten' })).toHaveCount(0);
+		await own.getByRole('checkbox', { name: `${word}.stl auswählen` }).check();
+		await own.getByRole('button', { name: 'Auswahl sammeln' }).click();
+		await own.getByLabel('Neue Sammlung').fill(`Privat ${word}`);
+		await own.getByRole('button', { name: 'Anlegen und hinzufügen' }).click();
+		await expect(own.getByRole('heading', { name: `Privat ${word}` })).toBeVisible();
+		const address = own.url();
+		const headers = { origin: baseURL!, accept: 'text/html' };
+		for (const action of ['', '?/save', '?/remove', '?/delete']) {
+			const response = await page.request.fetch(address + action, {
+				method: action ? 'POST' : 'GET',
+				headers,
+				form: action ? { name: 'Anders', confirmed: 'on' } : undefined
+			});
+			expect(response.status(), action).toBe(404);
+		}
+		await page.goto('/collections');
+		await expect(page.getByText(`Privat ${word}`)).toHaveCount(0);
+		await own.reload();
+		await expect(own.getByRole('heading', { name: `Privat ${word}` })).toBeVisible();
 		await own.context().close();
 	} finally {
 		await rm(dir, { recursive: true, force: true });

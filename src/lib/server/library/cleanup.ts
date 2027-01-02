@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'driz
 import type { Db } from '../db/index.ts';
 import { contents, models, trash } from '../db/schema.ts';
 import { findCopies } from './browse.ts';
+import { inCollections } from './collections.ts';
 import { removeUnusedTags, tagsOf } from './metadata.ts';
 import { withNotes } from './notes.ts';
 import { removeEmptyObjects } from './objects.ts';
@@ -45,11 +46,14 @@ function paging(total: number, requested: number) {
 const previewOf = (checksum: string, content: { preview: string | null } | null) =>
 	content?.preview ? `/previews/${checksum}` : null;
 
-/** Tells which models have anything that was entered by hand. The notes of all users count. */
+/**
+ * Tells which models have anything that was entered by hand. The notes and collections of all
+ * users count.
+ */
 function describedOf(db: Db, rows: (typeof models.$inferSelect)[]): Set<number> {
 	const ids = rows.map(({ id }) => id);
 	const tags = tagsOf(db, ids);
-	const described = withNotes(db, ids);
+	const described = new Set([...withNotes(db, ids), ...inCollections(db, ids)]);
 	for (const { id, title, source, license, objectId } of rows) {
 		if (title || source || license || objectId || tags.get(id)!.length) described.add(id);
 	}

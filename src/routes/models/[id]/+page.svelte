@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import Breadcrumbs from '#lib/Breadcrumbs.svelte';
 	import { formatDimensions, formatSize } from '#lib/format.ts';
+	import CollectionPicker from '#lib/CollectionPicker.svelte';
 	import { messages } from '#lib/i18n.ts';
 	import MetadataForm from '#lib/MetadataForm.svelte';
 	import ModelViewer from '#lib/ModelViewer.svelte';
@@ -16,6 +17,9 @@
 	const model = $derived(data.model);
 	const mayEdit = $derived(atLeast(data.user!.role, 'editor'));
 	const rejected = $derived(form && 'rejected' in form ? form.rejected : undefined);
+	const rejectedCollections = $derived(
+		form && 'rejectedCollections' in form ? form.rejectedCollections : undefined
+	);
 	const rejectedNotes = $derived(form && 'rejectedNotes' in form ? form.rejectedNotes : undefined);
 	const slicerLink = $derived(form && 'slicerLink' in form ? form.slicerLink : undefined);
 	const title = $derived(model.title ?? model.name);
@@ -132,6 +136,12 @@
 	</dl>
 
 	<Notes locale={data.locale} id={model.id} notes={model.notes} rejected={rejectedNotes} />
+	<CollectionPicker
+		locale={data.locale}
+		id={model.id}
+		collections={data.collections}
+		rejected={rejectedCollections}
+	/>
 
 	{#if mayEdit}
 		{#key JSON.stringify([model.id, model.title, model.source, model.license, model.tags])}

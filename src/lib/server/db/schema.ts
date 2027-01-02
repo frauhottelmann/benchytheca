@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+	check,
 	index,
 	integer,
 	primaryKey,
@@ -180,6 +181,42 @@ export const objectNotes = sqliteTable(
 	(table) => [
 		uniqueIndex('object_notes_user_object_unique').on(table.userId, table.objectId),
 		index('object_notes_object_idx').on(table.objectId)
+	]
+);
+
+/** Personal lists of models and objects */
+export const collections = sqliteTable(
+	'collections',
+	{
+		id: integer('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		/** The name in lower case, as a user cannot tell two lists of the same name apart */
+		key: text('key').notNull(),
+		description: text('description').notNull().default('')
+	},
+	(table) => [uniqueIndex('collections_user_key_unique').on(table.userId, table.key)]
+);
+
+/** Each row is either a model or an object. */
+export const collectionItems = sqliteTable(
+	'collection_items',
+	{
+		id: integer('id').primaryKey(),
+		collectionId: integer('collection_id')
+			.notNull()
+			.references(() => collections.id, { onDelete: 'cascade' }),
+		modelId: integer('model_id').references(() => models.id, { onDelete: 'cascade' }),
+		objectId: integer('object_id').references(() => objects.id, { onDelete: 'cascade' })
+	},
+	(table) => [
+		uniqueIndex('collection_items_model_unique').on(table.collectionId, table.modelId),
+		uniqueIndex('collection_items_object_unique').on(table.collectionId, table.objectId),
+		index('collection_items_model_idx').on(table.modelId),
+		index('collection_items_object_idx').on(table.objectId),
+		check('collection_items_one', sql`(${table.modelId} IS NULL) <> (${table.objectId} IS NULL)`)
 	]
 );
 

@@ -87,15 +87,13 @@
 			<ul class="subfolders" aria-label={t.folders}>
 				{#each data.subfolders as { id, path, name } (path)}
 					<li>
-						{#if mayEdit}
-							<input
-								type="checkbox"
-								name="folder"
-								value={id}
-								form="selection"
-								aria-label={t.select(name)}
-							/>
-						{/if}
+						<input
+							type="checkbox"
+							name="folder"
+							value={id}
+							form="selection"
+							aria-label={t.select(name)}
+						/>
 						<a href={folderHref(path)}><span aria-hidden="true">📁</span> {name}</a>
 					</li>
 				{/each}
@@ -108,9 +106,7 @@
 			<table>
 				<thead>
 					<tr>
-						{#if mayEdit}
-							<th scope="col"><span class="visually-hidden">{t.selection}</span></th>
-						{/if}
+						<th scope="col"><span class="visually-hidden">{t.selection}</span></th>
 						<th scope="col"><span class="visually-hidden">{t.preview}</span></th>
 						<th scope="col">{t.name}</th>
 						<th scope="col" class="wide">{t.format}</th>
@@ -121,19 +117,17 @@
 				<tbody>
 					{#each data.models as model (model.id)}
 						<tr class={{ missing: model.missing }}>
-							{#if mayEdit}
-								<td class="select">
-									{#if !model.missing}
-										<input
-											type="checkbox"
-											name="model"
-											value={model.id}
-											form="selection"
-											aria-label={t.select(model.name)}
-										/>
-									{/if}
-								</td>
-							{/if}
+							<td class="select">
+								{#if !model.missing}
+									<input
+										type="checkbox"
+										name="model"
+										value={model.id}
+										form="selection"
+										aria-label={t.select(model.name)}
+									/>
+								{/if}
+							</td>
 							<td class="preview">
 								{#if model.preview}
 									<img src={model.preview} alt="" loading="lazy" width="64" height="64" />
@@ -193,10 +187,13 @@
 			<p class="empty">{t.emptyFolder}</p>
 		{/if}
 
-		{#if mayEdit && (data.models.length || data.subfolders.length)}
+		{#if data.models.length || data.subfolders.length}
 			<!-- Without enhance(), as it leads to another page that shows the selection -->
-			<form id="selection" method="POST" action="/organize?/choose">
-				<button>{t.organizeSelected}</button>
+			<form id="selection" method="POST" action="/collections/add?/choose">
+				<button>{t.collectSelected}</button>
+				{#if mayEdit}
+					<button formaction="/organize?/choose">{t.organizeSelected}</button>
+				{/if}
 			</form>
 		{/if}
 	</main>
@@ -318,6 +315,9 @@
 	}
 
 	#selection {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
 		padding: 0.5rem 0;
 		background: var(--bg);
 	}
