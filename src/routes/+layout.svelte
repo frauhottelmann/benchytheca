@@ -3,6 +3,7 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 	import { messages } from '#lib/i18n.ts';
+	import AddressWarning from '#lib/AddressWarning.svelte';
 	import favicon from '#lib/assets/favicon.svg';
 	import LanguagePicker from '#lib/LanguagePicker.svelte';
 	import type { LayoutProps } from './$types';
@@ -17,6 +18,8 @@
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
+
+<AddressWarning locale={data.locale} origin={data.origin} />
 
 {#if data.authenticated}
 	<header>

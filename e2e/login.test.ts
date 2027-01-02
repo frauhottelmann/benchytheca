@@ -59,6 +59,22 @@ test.describe('without JavaScript', () => {
 	});
 });
 
+test('explains when the address does not match the settings', async ({ page, baseURL }) => {
+	await page.goto('/login');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByText('andere Adresse')).toHaveCount(0);
+
+	const address = baseURL!.replace('localhost', '127.0.0.1');
+	await page.goto(`${address}/login`);
+	const warning = page.getByRole('alert').filter({ hasText: 'andere Adresse' });
+	await expect(warning).toContainText(`ORIGIN=${address}`);
+	await expect(warning.getByRole('link')).toHaveAttribute('href', baseURL!);
+
+	await login(page, password);
+	await expect(page.getByRole('heading', { name: 'Etwas ist schiefgelaufen.' })).toBeVisible();
+	await expect(warning).toBeVisible();
+});
+
 test('rejects logins sent from another site', async ({ request }) => {
 	const response = await request.post('/login', {
 		form: { password },

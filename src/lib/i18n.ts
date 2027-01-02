@@ -148,6 +148,10 @@ const de = {
 	duplicatesHint: (size: string) =>
 		`Diese Dateien haben genau den gleichen Inhalt. Die Kopien belegen zusammen ${size}. Die App löscht keine Dateien, das machst du selbst im Modellordner.`,
 	noDuplicates: 'Keine Datei ist mehrfach vorhanden.',
+	wrongAddress:
+		'Die App ist für eine andere Adresse eingestellt. Anmelden und Speichern funktionieren so nicht.',
+	openAt: 'Öffne sie unter:',
+	orSetOrigin: 'Oder ändere diese Einstellung und erstelle den Container neu:',
 	notFound: 'Diese Seite gibt es nicht.',
 	somethingWrong: 'Etwas ist schiefgelaufen.',
 	backToStart: 'Zur Übersicht'
@@ -300,6 +304,9 @@ const en: Messages = {
 	duplicatesHint: (size) =>
 		`These files have exactly the same content. The copies take up ${size} in total. The app does not delete files, you do that yourself in the model folder.`,
 	noDuplicates: 'There are no duplicates.',
+	wrongAddress: 'The app is set up for another address. Signing in and saving do not work here.',
+	openAt: 'Open it at:',
+	orSetOrigin: 'Or change this setting and recreate the container:',
 	notFound: 'This page does not exist.',
 	somethingWrong: 'Something went wrong.',
 	backToStart: 'Back to the start'
