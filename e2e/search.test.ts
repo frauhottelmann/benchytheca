@@ -60,10 +60,12 @@ async function editAndFind(page: Page) {
 		Titel: `Ordnung ${word}`,
 		Tags: `Büro ${word}, PETG ${word}`,
 		Quelle: 'printables.com/model/1',
-		Lizenz: 'CC BY 4.0',
-		Notizen: '0,2 mm\nohne Stützen <b>'
+		Lizenz: 'CC BY 4.0'
 	});
 	await expect(page.getByRole('heading', { name: `Ordnung ${word}` })).toBeVisible();
+	await page.getByText('Notizen hinzufügen').click();
+	await page.getByLabel('Notizen').getByRole('textbox').fill('0,2 mm\nohne Stützen <b>');
+	await page.getByLabel('Notizen').getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.locator('p', { hasText: 'ohne Stützen <b>' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'printables.com' })).toHaveAttribute(
 		'href',

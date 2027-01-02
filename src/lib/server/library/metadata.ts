@@ -6,14 +6,13 @@ import { indexModel } from './search-index.ts';
 
 export interface MetadataInput {
 	title: string;
-	notes: string;
 	source: string;
 	license: string;
 	/** Separated by commas */
 	tags: string;
 }
 
-const LIMITS = { title: 200, notes: 20_000, source: 2000, license: 200, tags: 2000 };
+const LIMITS = { title: 200, source: 2000, license: 200, tags: 2000 };
 const MAX_TAG = 50;
 
 const clean = (text: string) => text.normalize('NFC').trim();
@@ -56,8 +55,6 @@ export function saveMetadata(
 		db.update(models)
 			.set({
 				title: clean(input.title) || null,
-				// Forms send line breaks as CRLF
-				notes: clean(input.notes.replaceAll('\r\n', '\n')),
 				source,
 				license: clean(input.license)
 			})

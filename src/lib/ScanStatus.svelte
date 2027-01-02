@@ -7,6 +7,7 @@
 
 	interface Props {
 		locale: Locale;
+		mayScan: boolean;
 		scan: {
 			running: boolean;
 			progress?: { done: number; total: number };
@@ -19,7 +20,7 @@
 		};
 	}
 
-	let { locale, scan }: Props = $props();
+	let { locale, mayScan, scan }: Props = $props();
 	const t = $derived(messages[locale]);
 
 	$effect(() => {
@@ -38,10 +39,12 @@
 			{t.lastScan(formatAgo(scan.last.secondsAgo, locale))}
 		{/if}
 	</p>
-	<form method="POST" action="/scan" {@attach enhance()}>
-		<input type="hidden" name="next" value={page.url.pathname} />
-		<button disabled={scan.running}>{t.scanNow}</button>
-	</form>
+	{#if mayScan}
+		<form method="POST" action="/scan" {@attach enhance()}>
+			<input type="hidden" name="next" value={page.url.pathname} />
+			<button disabled={scan.running}>{t.scanNow}</button>
+		</form>
+	{/if}
 </section>
 
 {#if !scan.running && scan.last}

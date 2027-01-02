@@ -1,35 +1,33 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { app } from '#lib/server/app.ts';
-import { SESSION_COOKIE, SESSION_SECONDS } from '#lib/server/auth.ts';
+import { CODE_COOKIE, CODE_SECONDS } from '#lib/server/auth.ts';
+import { cookieOptions, startSession } from '#lib/server/session-cookie.ts';
+import { isFirstStart } from '#lib/server/users.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals }) => {
-	if (locals.authenticated) redirect(303, '/');
+	if (locals.user) redirect(303, '/');
+	return { firstStart: isFirstStart(app().db) };
 };
 
 export const actions: Actions = {
 	default: async ({ request, cookies, url, getClientAddress }) => {
-		const { auth, loginLimiter } = app();
-		const address = getClientAddress();
-		if (loginLimiter.isBlocked(address)) {
-			return fail(429, { error: 'tooManyAttempts' as const });
+		const form = await request.formData();
+		const name = String(form.get('name') ?? '');
+		const password = String(form.get('password') ?? '');
+		const result = await app().auth.signIn(name, password, getClientAddress());
+		if (typeof result === 'string') {
+			return fail(result === 'tooManyAttempts' ? 429 : 400, { error: result, name });
 		}
-
-		const password = (await request.formData()).get('password');
-		if (typeof password !== 'string' || !auth.checkPassword(password)) {
-			loginLimiter.recordFailure(address);
-			return fail(400, { error: 'wrongPassword' as const });
+		if ('codeToken' in result) {
+			cookies.set(CODE_COOKIE, result.codeToken, {
+				...cookieOptions(url),
+				path: '/login',
+				maxAge: CODE_SECONDS
+			});
+			redirect(303, '/login/code');
 		}
-
-		loginLimiter.reset(address);
-		cookies.set(SESSION_COOKIE, auth.createSession(), {
-			path: '/',
-			httpOnly: true,
-			sameSite: 'lax',
-			// Browsers drop Secure cookies on plain http, which is how the app runs in a home network
-			secure: url.protocol === 'https:',
-			maxAge: SESSION_SECONDS
-		});
+		startSession(cookies, url, result.token);
 		redirect(303, '/');
 	}
 };

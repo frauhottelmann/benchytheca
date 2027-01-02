@@ -18,9 +18,11 @@
 			preview: boolean;
 			dimensions: number[] | null;
 		};
+		/** Whether what is found out about the model may be stored for everyone */
+		mayEdit: boolean;
 	}
 
-	let { locale, model }: Props = $props();
+	let { locale, model, mayEdit }: Props = $props();
 	const t = $derived(messages[locale]);
 
 	let phase = $state<'idle' | 'loading' | 'converting' | 'ready' | 'failed'>('idle');
@@ -56,14 +58,14 @@
 				viewer ??= new Viewer(canvas);
 				viewer.resize(canvas.clientWidth, canvas.clientHeight);
 				viewer.show(mesh);
-				if (!preview) image = await viewer.preview();
+				if (mayEdit && !preview) image = await viewer.preview();
 				phase = 'ready';
 			} catch (error) {
 				console.warn(error);
 				problem = 'noWebGl';
 				phase = 'failed';
 			}
-			if (stopping.signal.aborted || (dimensions && !image)) return;
+			if (stopping.signal.aborted || !mayEdit || (dimensions && !image)) return;
 			// The model is visible already, so a failure can wait for the next visit
 			await saveFindings(checksum, mesh, image).then(refreshAll, console.warn);
 		} catch (error) {

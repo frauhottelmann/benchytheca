@@ -1,9 +1,8 @@
 # Plan: Benchytheca
 
 A self-hosted library for 3D printing models, for one person or a small group that shares
-a library (from step 7 on). The app scans a folder
-of STL, 3MF and STEP files mounted through Docker, including its subfolders. It shows the
-folder structure, makes everything searchable and offers a 3D view in the browser. New
+it. The app scans a folder of STL, 3MF and STEP files mounted through Docker, including its
+subfolders. It shows the folder structure, makes everything searchable and offers a 3D view in the browser. New
 folders and models can also be added in the app.
 
 ## Decisions
@@ -26,8 +25,7 @@ folders and models can also be added in the app.
 - **Documentation, examples and startup messages** are in English.
 - **Automatic dark mode:** The app follows the light or dark setting of the system.
 - **Deployment:** Docker is the intended way, see below.
-- **Sign-in:** so far one password, set through an environment variable. From step 7 on,
-  every user has a name and password, and a second factor if they want one.
+- **Sign-in:** every user has a name and password, and a second factor if they want one.
 - **Reverse proxy and HTTPS are not part of the app.** Everyone who runs it decides on
   these themselves.
 
@@ -47,7 +45,7 @@ folders and models can also be added in the app.
 
 ## Features of the next versions
 
-- Several users with roles, who share one library
+- Several users with roles, who share one library (done)
 - Rename, move and delete files and folders in the app
 - Open a model directly in the slicer
 - Group several files into one object
@@ -217,32 +215,36 @@ Copies share them, moved files keep them, and changed files get new ones.
 | View, search, download, open in slicer | yes | yes | yes |
 | Own notes, collections, "Printed" | yes | yes | yes |
 | Scan, upload, create folders | | yes | yes |
+| Add preview images and dimensions found by the browser | | yes | yes |
+| See missing files and duplicates, remove entries | | yes | yes |
 | Edit details, group objects | | yes | yes |
 | Rename, move, delete, restore | | yes | yes |
 | Empty the trash, manage users | | | yes |
 
-- The server checks the role with every request. The interface hides what is not allowed.
+- The server checks the role with every request, based on one list of all addresses. What is
+  not listed is refused. The interface hides what is not allowed.
 - There is always at least one admin. The last one can be neither removed nor downgraded.
 
 ### Sign-in
 
-- Admins create users with a name, a role and a first password, which the user replaces when
-  signing in for the first time. There is no open registration.
+- Admins create users with a name and a role. The app creates a first password, which the user
+  replaces when signing in for the first time. There is no open registration.
 - Passwords are stored as salted hashes (scrypt). Changing a password or role ends the other
   sessions of that user.
 - **Second factor:** every user can turn on codes from an authenticator app (TOTP) by scanning
   a QR code, which the app draws itself. It is confirmed with a first code. Each code works once.
 - Turning it on shows ten recovery codes once, each of which replaces a code a single time.
-- Wrong passwords and codes are limited per address and per user, so that nobody can lock
-  someone else out for long.
+- Within 15 minutes, an address has 10 attempts for passwords and a user has 100, so that it is
+  hard to lock someone else out. Codes are limited to 10, as only those who know the password
+  get that far.
 - Admins can reset the password and the second factor of a user. For a locked-out admin, there
   is a command to run in the container.
 - Removing a user removes their notes, collections and marks after a confirmation. Models stay.
 
 ### Moving from one password
 
-- On the first start after the update, the app creates the admin `admin` with the value of
-  `PASSWORD`. After that, `PASSWORD` has no effect. New installations start the same way.
+- The database comes with the user `admin`, who gets the value of `PASSWORD` at the first start.
+  After that, `PASSWORD` has no effect. This is the same for updates and new installations.
 - The notes that exist by then become those of this admin.
 
 ## Renaming, moving and deleting
@@ -311,18 +313,18 @@ Copies share them, moved files keep them, and changed files get new ones.
 ## Data model
 
 - `folders`: relative path, parent folder
-- `models`: folder, relative path, format, size, modification time, checksum, title, notes,
+- `models`: folder, relative path, format, size, modification time, checksum, title,
   source, license, missing since, timestamps
 - `contents`: checksum, dimensions, preview image
 - `tags`, `model_tags`
+- `users`: name, role, password hash, TOTP secret.
+- `recovery_codes`: user, hash. Used ones are removed.
+- `notes`: user, model, text. They have a search index of their own.
+- `sessions`: user, hash of the cookie, expiry
 - `scans`: start, end, result, errors
 
 Planned for the next versions:
 
-- `users`: name, role, password hash, TOTP secret. `sessions` get a reference to their user.
-- `recovery_codes`: user, hash, used
-- `notes`: user, model or object, text. Replaces the notes in `models`. Each user's notes are
-  searched separately from the shared details.
 - `trash`: model or folder, original path, path in the trash, user, time of deletion
 - `download_links`: key, model, expiry
 - `objects`: title, source, license, cover. `models` gets a reference to its object.
@@ -333,7 +335,7 @@ Planned for the next versions:
 
 ## Steps
 
-Steps 1 to 6 are done.
+Steps 1 to 7 are done.
 
 1. **Skeleton:** SvelteKit, database, sign-in, Dockerfile, `compose.yaml`, CI.
    Done when `docker compose up` starts the app, sign-in works, and CI builds and starts

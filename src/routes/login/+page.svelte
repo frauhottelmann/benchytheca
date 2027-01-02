@@ -14,6 +14,17 @@
 <main>
 	<h1>Benchytheca</h1>
 	<form method="POST" {@attach enhance()}>
+		{#if data.firstStart}<p>{t.firstUser}</p>{/if}
+		<label for="name">{t.name}</label>
+		<input
+			id="name"
+			name="name"
+			value={form?.name ?? ''}
+			autocomplete="username"
+			autocapitalize="none"
+			spellcheck="false"
+			required
+		/>
 		<label for="password">{t.password}</label>
 		<input
 			id="password"
@@ -24,7 +35,7 @@
 			aria-describedby={form?.error ? 'login-error' : undefined}
 		/>
 		{#if form?.error}
-			<p id="login-error" role="alert">{t[form.error]}</p>
+			<p id="login-error" class="problem" role="alert">{t.signInErrors[form.error]}</p>
 		{/if}
 		<button class="primary">{t.signIn}</button>
 	</form>
@@ -48,6 +59,9 @@
 
 	p {
 		margin: 0;
+	}
+
+	.problem {
 		color: var(--danger);
 	}
 </style>

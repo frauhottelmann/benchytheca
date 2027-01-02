@@ -94,7 +94,10 @@
 		}
 		// Every request leads to the login page once the session has ended
 		if (check.redirected) return { error: 'signedOut' };
-		if (check.status !== 204) return check.json();
+		if (check.status !== 204) {
+			const problem = await check.json();
+			return problem.error ? problem : { error: 'unexpected' };
+		}
 
 		return new Promise((resolve) => {
 			// fetch() cannot report the progress of an upload

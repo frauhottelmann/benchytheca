@@ -1,16 +1,21 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import Breadcrumbs from '#lib/Breadcrumbs.svelte';
 	import { formatDimensions, formatSize } from '#lib/format.ts';
 	import { messages } from '#lib/i18n.ts';
 	import MetadataForm from '#lib/MetadataForm.svelte';
 	import ModelViewer from '#lib/ModelViewer.svelte';
 	import { folderHref, parentOf } from '#lib/paths.ts';
+	import { atLeast } from '#lib/roles.ts';
 	import { searchHref } from '#lib/search.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const t = $derived(messages[data.locale]);
 	const model = $derived(data.model);
+	const mayEdit = $derived(atLeast(data.user!.role, 'editor'));
+	const rejected = $derived(form && 'rejected' in form ? form.rejected : undefined);
+	const rejectedNotes = $derived(form && 'rejectedNotes' in form ? form.rejectedNotes : undefined);
 	const title = $derived(model.title ?? model.name);
 </script>
 
@@ -34,7 +39,7 @@
 		<p class="problem">{t.missingModel(model.folder || t.models)}</p>
 	{:else}
 		{#key `${model.id} ${model.checksum}`}
-			<ModelViewer locale={data.locale} {model} />
+			<ModelViewer locale={data.locale} {model} {mayEdit} />
 		{/key}
 	{/if}
 
@@ -44,10 +49,6 @@
 				<li><a href={searchHref({ tags: [tag] })}>{tag}</a></li>
 			{/each}
 		</ul>
-	{/if}
-
-	{#if model.notes}
-		<p class="notes">{model.notes}</p>
 	{/if}
 
 	<dl>
@@ -94,12 +95,39 @@
 	</dl>
 
 	<!-- Closes again once the changes are saved -->
-	{#key JSON.stringify( [model.id, model.title, model.notes, model.source, model.license, model.tags] )}
-		<details open={form != null}>
-			<summary>{t.edit}</summary>
-			<MetadataForm locale={data.locale} {model} knownTags={data.knownTags} rejected={form} />
-		</details>
+	{#key `${model.id} ${model.notes}`}
+		<section aria-label={t.notes}>
+			{#if model.notes}<p class="notes">{model.notes}</p>{/if}
+			<details open={rejectedNotes != null}>
+				<summary>{model.notes ? t.editNotes : t.addNotes}</summary>
+				<form method="POST" action="?/saveNotes" {@attach enhance()}>
+					{#if rejectedNotes != null}
+						<p class="problem" role="alert">{t.metadataErrors.tooLong}</p>
+					{/if}
+					<label>
+						{t.notes}
+						<textarea
+							name="notes"
+							rows="6"
+							maxlength="20000"
+							value={rejectedNotes ?? model.notes}
+							aria-describedby="notes-hint"></textarea>
+						<small id="notes-hint">{t.notesHint}</small>
+					</label>
+					<button class="primary">{t.save}</button>
+				</form>
+			</details>
+		</section>
 	{/key}
+
+	{#if mayEdit}
+		{#key JSON.stringify([model.id, model.title, model.source, model.license, model.tags])}
+			<details open={rejected != null}>
+				<summary>{t.edit}</summary>
+				<MetadataForm locale={data.locale} {model} knownTags={data.knownTags} {rejected} />
+			</details>
+		{/key}
+	{/if}
 </main>
 
 <style>
@@ -154,6 +182,24 @@
 	.notes {
 		max-width: 45rem;
 		white-space: pre-wrap;
+	}
+
+	form {
+		display: grid;
+		justify-items: start;
+		gap: 1rem;
+		max-width: 40rem;
+		padding: 0.5rem 0;
+	}
+
+	label {
+		display: grid;
+		gap: 0.25rem;
+		width: 100%;
+	}
+
+	small {
+		color: var(--muted);
 	}
 
 	summary {

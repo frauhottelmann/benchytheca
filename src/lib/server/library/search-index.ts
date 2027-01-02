@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/index.ts';
-import { models, modelTags, tags } from '../db/schema.ts';
+import { models, modelTags, notes, tags } from '../db/schema.ts';
 
 /**
  * Applied to what is indexed and to what is searched for. File names from macOS may contain letters
@@ -19,10 +19,9 @@ export function indexModel(db: Db, id: number): void {
 		.all()
 		.map(({ name }) => name)
 		.join('\n');
-	const notes = `${model.notes}\n${model.source}`;
 	unindexModel(db, id);
-	db.run(sql`INSERT INTO models_search (rowid, title, path, tags, notes)
-		VALUES (${id}, ${fold(model.title ?? '')}, ${fold(model.path)}, ${fold(names)}, ${fold(notes)})`);
+	db.run(sql`INSERT INTO models_search (rowid, title, path, tags, source)
+		VALUES (${id}, ${fold(model.title ?? '')}, ${fold(model.path)}, ${fold(names)}, ${fold(model.source)})`);
 }
 
 /** To be called when a model is deleted. */
@@ -30,7 +29,13 @@ export function unindexModel(db: Db, id: number): void {
 	db.run(sql`DELETE FROM models_search WHERE rowid = ${id}`);
 }
 
-/** Adds what is not in the index yet, above all models from before there was an index. */
+/** To be called whenever a note has changed. Deleting one is up to a trigger in the database. */
+export function indexNote(db: Db, id: number, text: string): void {
+	db.run(sql`DELETE FROM notes_search WHERE rowid = ${id}`);
+	db.run(sql`INSERT INTO notes_search (rowid, text) VALUES (${id}, ${fold(text)})`);
+}
+
+/** Adds what is not in the index yet, above all after an update that changes the index. */
 export function completeIndex(db: Db): void {
 	db.transaction(() => {
 		const missing = db
@@ -39,5 +44,12 @@ export function completeIndex(db: Db): void {
 			.where(sql`${models.id} NOT IN (SELECT rowid FROM models_search)`)
 			.all();
 		for (const { id } of missing) indexModel(db, id);
+
+		const missingNotes = db
+			.select()
+			.from(notes)
+			.where(sql`${notes.id} NOT IN (SELECT rowid FROM notes_search)`)
+			.all();
+		for (const { id, text } of missingNotes) indexNote(db, id, text);
 	});
 }

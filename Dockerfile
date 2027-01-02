@@ -15,7 +15,8 @@ COPY --from=build /app/package.json /app/LICENSE ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/drizzle ./drizzle
 COPY --from=build /app/build ./build
-COPY --from=build /app/server.js ./
+COPY --from=build /app/server.js /app/reset-password.ts ./
+COPY --from=build /app/src/lib/server/password.ts ./src/lib/server/
 COPY --from=build /folders /
 USER node
 EXPOSE 3000

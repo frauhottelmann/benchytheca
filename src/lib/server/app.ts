@@ -3,12 +3,11 @@ import type { Config } from './config.ts';
 import { openDb, type Db } from './db/index.ts';
 import { completeIndex } from './library/search-index.ts';
 import { Scanner } from './library/scanner.ts';
-import { LoginLimiter } from './login-limiter.ts';
+import { prepareFirstAdmin } from './users.ts';
 
 interface Services {
 	db: Db;
 	auth: Auth;
-	loginLimiter: LoginLimiter;
 	scanner: Scanner;
 	modelsDir: string;
 	dataDir: string;
@@ -18,15 +17,15 @@ interface Services {
 let services: Services | undefined;
 
 /** Called once from the server's init hook, never during the build. */
-export function startApp(config: Config): void {
+export async function startApp(config: Config): Promise<void> {
 	stopApp();
 	const db = openDb(config.dataDir);
+	await prepareFirstAdmin(db, config.password);
 	completeIndex(db);
 	const scanner = new Scanner(db, config.modelsDir, config.dataDir, config.scanInterval);
 	services = {
 		db,
-		auth: new Auth(db, config.password),
-		loginLimiter: new LoginLimiter(),
+		auth: new Auth(db),
 		scanner,
 		modelsDir: config.modelsDir,
 		dataDir: config.dataDir,

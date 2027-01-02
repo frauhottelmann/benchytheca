@@ -5,9 +5,10 @@ import { app } from '#lib/server/app.ts';
 import { contents, models } from '#lib/server/db/schema.ts';
 import { findCopies } from '#lib/server/library/browse.ts';
 import { allTags, saveMetadata, tagsOf } from '#lib/server/library/metadata.ts';
+import { notesOf, saveNotes } from '#lib/server/library/notes.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ params }) => {
+export const load: PageServerLoad = ({ params, locals }) => {
 	const { db } = app();
 	const row = db
 		.select()
@@ -18,14 +19,14 @@ export const load: PageServerLoad = ({ params }) => {
 	if (!row) error(404);
 
 	const { id, path, format, size, checksum, missingSince, folderId } = row.models;
-	const { title, notes, source, license } = row.models;
+	const { title, source, license } = row.models;
 	const { width, depth, height, preview } = row.contents ?? {};
 	return {
 		model: {
 			id,
 			name: nameOf(path),
 			title,
-			notes,
+			notes: notesOf(db, locals.user!.id, id),
 			source,
 			license,
 			tags: tagsOf(db, [id]).get(id)!,
@@ -45,6 +46,14 @@ export const load: PageServerLoad = ({ params }) => {
 };
 
 export const actions: Actions = {
+	saveNotes: async ({ params, request, locals }) => {
+		const { db } = app();
+		const id = Number(params.id);
+		if (!db.select().from(models).where(eq(models.id, id)).get()) error(404);
+		const notes = String((await request.formData()).get('notes') ?? '');
+		if (!saveNotes(db, locals.user!.id, id, notes)) return fail(400, { rejectedNotes: notes });
+		redirect(303, `/models/${id}`);
+	},
 	save: async ({ params, request }) => {
 		const { db } = app();
 		const id = Number(params.id);
@@ -54,13 +63,12 @@ export const actions: Actions = {
 		const read = (name: string) => String(form.get(name) ?? '');
 		const values = {
 			title: read('title'),
-			notes: read('notes'),
 			source: read('source'),
 			license: read('license'),
 			tags: read('tags')
 		};
 		const problem = saveMetadata(db, id, values);
-		if (problem) return fail(400, { problem, values });
+		if (problem) return fail(400, { rejected: { problem, values } });
 		redirect(303, `/models/${id}`);
 	}
 };
