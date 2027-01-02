@@ -4,18 +4,13 @@
 	import { messages } from '#lib/i18n.ts';
 	import Pager from '#lib/Pager.svelte';
 	import { folderHref, nameOf, parentOf } from '#lib/paths.ts';
+	import { toggleAll } from '#lib/selection.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const t = $derived(messages[data.locale]);
 
 	let form = $state<HTMLFormElement>();
-
-	function selectAll() {
-		const boxes = [...form!.querySelectorAll<HTMLInputElement>('[name=id]')];
-		const checked = !boxes.every((box) => box.checked);
-		for (const box of boxes) box.checked = checked;
-	}
 </script>
 
 <svelte:head>
@@ -58,7 +53,9 @@
 			</ul>
 			<div class="actions">
 				<button>{t.forget}</button>
-				<button type="button" class="script" onclick={selectAll}>{t.selectAll}</button>
+				<button type="button" class="script" onclick={() => toggleAll(form!, 'id')}>
+					{t.selectAll}
+				</button>
 			</div>
 		</form>
 		<Pager

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { count, eq } from 'drizzle-orm';
+import { asc, count, desc, eq, isNotNull } from 'drizzle-orm';
 import { parentOf } from '#lib/paths.ts';
 import type { Db } from '../db/index.ts';
 import { folders, models } from '../db/schema.ts';
@@ -165,6 +165,8 @@ function findUnread(db: Db, disk: DiskContents, folderIds: Map<string, number>) 
 			tx
 				.select()
 				.from(models)
+				// Later ones win: the latest missing one, and above all the one that is there
+				.orderBy(desc(isNotNull(models.missingSince)), asc(models.missingSince))
 				.all()
 				.map((model) => [model.path, model])
 		);

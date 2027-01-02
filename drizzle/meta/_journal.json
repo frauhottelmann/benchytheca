@@ -43,6 +43,13 @@
       "when": 1798884950177,
       "tag": "0005_users",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798886667635,
+      "tag": "0006_trash",
+      "breakpoints": true
     }
   ]
 }

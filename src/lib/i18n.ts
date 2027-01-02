@@ -137,6 +137,12 @@ const de = {
 		unavailable:
 			'Der Modellordner ist leer, obwohl schon Modelle bekannt sind. Ist das Laufwerk eingebunden?',
 		incomplete: 'Die Datei ist nicht vollständig angekommen.',
+		gone: 'Das ist nicht mehr da. Lies den Ordner neu ein.',
+		intoItself: 'Ein Ordner kann nicht in sich selbst verschoben werden.',
+		otherDrive:
+			'Das liegt auf einem anderen Laufwerk als das Ziel oder der Papierkorb. Die App kann es dorthin nicht verschieben.',
+		lastCopy: 'Das ist die letzte Kopie. Sie bleibt erhalten.',
+		notInTrash: 'Das liegt nicht mehr im Papierkorb.',
 		connection: 'Die Verbindung wurde unterbrochen, oder die Datei ist nicht lesbar.',
 		signedOut: 'Du bist nicht mehr angemeldet. Bitte lade die Seite neu.',
 		unexpected: 'Etwas ist schiefgelaufen. Details stehen im Log.'
@@ -208,6 +214,39 @@ const de = {
 		tagTooLong: 'Ein Tag darf höchstens 50 Zeichen haben.',
 		invalidSource: 'Die Quelle muss eine Webadresse sein.'
 	},
+	organize: 'Umbenennen, verschieben, löschen',
+	organizeSelected: 'Auswahl verschieben oder löschen',
+	selection: 'Auswahl',
+	nothingSelected: 'Es ist nichts ausgewählt.',
+	rename: 'Umbenennen',
+	renameFileHint: 'Das ändert den Namen der Datei. Der Titel bleibt, wie er ist.',
+	move: 'Verschieben',
+	targetFolder: 'Zielordner',
+	moveToFreeName: 'Unter freiem Namen verschieben',
+	delete: 'Löschen',
+	deleteHint: (days: number) =>
+		`Gelöschtes kommt in den Papierkorb und lässt sich dort ${days} Tage lang wiederherstellen.`,
+	deleteOthers: (n: number) =>
+		n === 1
+			? 'Darin ist auch eine Datei, die die App nicht anzeigt. Sie wird mit gelöscht.'
+			: `Darin sind auch ${n} Dateien, die die App nicht anzeigt. Sie werden mit gelöscht.`,
+	toTrash: 'In den Papierkorb',
+	notChanged: 'Das hat nicht geklappt:',
+	trash: 'Papierkorb',
+	trashCount: (n: number) => (n === 1 ? 'Papierkorb: ein Eintrag' : `Papierkorb: ${n} Einträge`),
+	trashEmpty: 'Der Papierkorb ist leer.',
+	trashHint: (days: number) =>
+		`Was länger als ${days} Tage hier liegt, löscht die App beim nächsten Einlesen endgültig.`,
+	trashedBy: (when: string, who: string | null) =>
+		who ? `Gelöscht ${when} von ${who}` : `Gelöscht ${when}`,
+	trashedModel: 'Diese Datei liegt im Papierkorb.',
+	folderWith: (n: number) => (n === 1 ? 'Ordner mit einem Modell' : `Ordner mit ${n} Modellen`),
+	restore: 'Wiederherstellen',
+	restoreToFreeName: 'Unter freiem Namen wiederherstellen',
+	purge: 'Endgültig löschen',
+	purgeConfirm:
+		'Die Auswahl endgültig löschen, mit Titeln, Tags und den Notizen aller Benutzer. Das lässt sich nicht rückgängig machen.',
+	selectCopies: 'Alle bis auf die jeweils erste wählen',
 	filesMissing: (n: number) => (n === 1 ? 'Eine Datei fehlt' : `${n} Dateien fehlen`),
 	filesDuplicated: (n: number) =>
 		n === 1 ? 'Eine Datei ist mehrfach vorhanden' : `${n} Dateien sind mehrfach vorhanden`,
@@ -222,7 +261,7 @@ const de = {
 	forget: 'Auswahl entfernen',
 	duplicates: 'Mehrfach vorhanden',
 	duplicatesHint: (size: string) =>
-		`Diese Dateien haben genau den gleichen Inhalt. Die Kopien belegen zusammen ${size}. Die App löscht keine Dateien, das machst du selbst im Modellordner.`,
+		`Diese Dateien haben genau den gleichen Inhalt. Die Kopien belegen zusammen ${size}. Gelöschte Kopien kommen in den Papierkorb, die letzte bleibt immer erhalten.`,
 	noDuplicates: 'Keine Datei ist mehrfach vorhanden.',
 	wrongAddress:
 		'Die App ist für eine andere Adresse eingestellt. Anmelden und Speichern funktionieren so nicht.',
@@ -373,6 +412,12 @@ const en: Messages = {
 		noSpace: 'There is not enough storage space.',
 		unavailable: 'The model folder is empty although models are known. Is the drive mounted?',
 		incomplete: 'The file did not arrive completely.',
+		gone: 'This is no longer there. Scan the folder again.',
+		intoItself: 'A folder cannot be moved into itself.',
+		otherDrive:
+			'This is on another drive than its destination or the trash. The app cannot move it there.',
+		lastCopy: 'This is the last copy. It is kept.',
+		notInTrash: 'This is no longer in the trash.',
 		connection: 'The connection was interrupted, or the file cannot be read.',
 		signedOut: 'You are no longer signed in. Please reload the page.',
 		unexpected: 'Something went wrong. See the log for details.'
@@ -441,6 +486,37 @@ const en: Messages = {
 		tagTooLong: 'A tag can have 50 characters at most.',
 		invalidSource: 'The source must be a web address.'
 	},
+	organize: 'Rename, move, delete',
+	organizeSelected: 'Move or delete selected',
+	selection: 'Selection',
+	nothingSelected: 'Nothing is selected.',
+	rename: 'Rename',
+	renameFileHint: 'This changes the name of the file. The title stays as it is.',
+	move: 'Move',
+	targetFolder: 'Destination folder',
+	moveToFreeName: 'Move under a free name',
+	delete: 'Delete',
+	deleteHint: (days) => `Deleted items go to the trash and can be restored for ${days} days.`,
+	deleteOthers: (n) =>
+		n === 1
+			? 'This includes one file that the app does not show. It is deleted as well.'
+			: `This includes ${n} files that the app does not show. They are deleted as well.`,
+	toTrash: 'Move to trash',
+	notChanged: 'This did not work:',
+	trash: 'Trash',
+	trashCount: (n) => (n === 1 ? 'Trash: one item' : `Trash: ${n} items`),
+	trashEmpty: 'The trash is empty.',
+	trashHint: (days) =>
+		`What has been here for more than ${days} days is deleted for good by the next scan.`,
+	trashedBy: (when, who) => (who ? `Deleted ${when} by ${who}` : `Deleted ${when}`),
+	trashedModel: 'This file is in the trash.',
+	folderWith: (n) => (n === 1 ? 'Folder with one model' : `Folder with ${n} models`),
+	restore: 'Restore',
+	restoreToFreeName: 'Restore under a free name',
+	purge: 'Delete for good',
+	purgeConfirm:
+		'Delete the selection for good, with titles, tags and the notes of all users. This cannot be undone.',
+	selectCopies: 'Select all but the first of each',
 	filesMissing: (n) => (n === 1 ? 'One file is missing' : `${n} files are missing`),
 	filesDuplicated: (n) => (n === 1 ? 'One file has copies' : `${n} files have copies`),
 	missingFiles: 'Missing files',
@@ -454,7 +530,7 @@ const en: Messages = {
 	forget: 'Remove selected',
 	duplicates: 'Duplicates',
 	duplicatesHint: (size) =>
-		`These files have exactly the same content. The copies take up ${size} in total. The app does not delete files, you do that yourself in the model folder.`,
+		`These files have exactly the same content. The copies take up ${size} in total. Deleted copies go to the trash, and the last one is always kept.`,
 	noDuplicates: 'There are no duplicates.',
 	wrongAddress: 'The app is set up for another address. Signing in and saving do not work here.',
 	openAt: 'Open it at:',

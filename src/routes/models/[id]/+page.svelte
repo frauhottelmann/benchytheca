@@ -31,11 +31,21 @@
 	<div class="heading">
 		<h1>{title}</h1>
 		{#if !model.missing}
-			<a href="/models/{model.id}/file" download>{t.download}</a>
+			<span class="links">
+				<a href="/models/{model.id}/file" download>{t.download}</a>
+				{#if mayEdit && data.writable}
+					<a href="/organize?model={model.id}">{t.organize}</a>
+				{/if}
+			</span>
 		{/if}
 	</div>
 
-	{#if model.missing}
+	{#if model.trashed}
+		<p class="problem">
+			{t.trashedModel}
+			{#if mayEdit}<a href="/trash">{t.trash}</a>{/if}
+		</p>
+	{:else if model.missing}
 		<p class="problem">{t.missingModel(model.folder || t.models)}</p>
 	{:else}
 		{#key `${model.id} ${model.checksum}`}
@@ -157,6 +167,12 @@
 		flex-wrap: wrap;
 		align-items: baseline;
 		justify-content: space-between;
+		gap: 0.25rem 1rem;
+	}
+
+	.links {
+		display: flex;
+		flex-wrap: wrap;
 		gap: 0.25rem 1rem;
 	}
 

@@ -36,7 +36,12 @@ beforeEach(() => {
 		db,
 		modelsDir: root,
 		maxUploadSize: 1000,
-		scanner: { noteAdded: (path) => added.add(path) }
+		scanner: {
+			noteAdded: (path) => added.add(path),
+			changing: (work) => work(),
+			paused: (work) => work(),
+			request() {}
+		}
 	};
 });
 

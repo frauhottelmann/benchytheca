@@ -15,6 +15,7 @@
 	let { data, form }: PageProps = $props();
 	const t = $derived(messages[data.locale]);
 	const mayEdit = $derived(atLeast(data.user!.role, 'editor'));
+	const mayChange = $derived(data.writable && mayEdit);
 	const title = $derived(nameOf(data.path) || t.models);
 </script>
 
@@ -30,13 +31,16 @@
 
 	<main>
 		<ScanStatus locale={data.locale} mayScan={mayEdit} scan={data.scan} />
-		{#if mayEdit && (data.issues.missing || data.issues.duplicates)}
+		{#if mayEdit && (data.issues.missing || data.issues.duplicates || data.issues.trash)}
 			<p class="links">
 				{#if data.issues.missing}
 					<a href="/missing">{t.filesMissing(data.issues.missing)}</a>
 				{/if}
 				{#if data.issues.duplicates}
 					<a href="/duplicates">{t.filesDuplicated(data.issues.duplicates)}</a>
+				{/if}
+				{#if data.issues.trash}
+					<a href="/trash">{t.trashCount(data.issues.trash)}</a>
 				{/if}
 			</p>
 		{/if}
@@ -47,15 +51,16 @@
 
 		<div class="heading">
 			<h1>{title}</h1>
-			{#if data.models.length || data.subfolders.length}
-				<span class="links">
+			<span class="links">
+				{#if data.models.length || data.subfolders.length}
 					<a href={searchHref({ folder: data.path })}>{t.asGallery}</a>
 					<a href={zipHref(data.path)} download>{t.downloadFolder}</a>
-				</span>
-			{/if}
+				{/if}
+				{#if mayChange && data.path}<a href="/organize?folder={data.id}">{t.organize}</a>{/if}
+			</span>
 		</div>
 
-		{#if data.writable && mayEdit}
+		{#if mayChange}
 			<Upload locale={data.locale} folder={data.path} />
 			{#key data.path}
 				<details open={form !== null && form !== undefined}>
@@ -80,8 +85,19 @@
 
 		{#if data.subfolders.length}
 			<ul class="subfolders" aria-label={t.folders}>
-				{#each data.subfolders as { path, name } (path)}
-					<li><a href={folderHref(path)}><span aria-hidden="true">📁</span> {name}</a></li>
+				{#each data.subfolders as { id, path, name } (path)}
+					<li>
+						{#if mayChange}
+							<input
+								type="checkbox"
+								name="folder"
+								value={id}
+								form="selection"
+								aria-label={t.select(name)}
+							/>
+						{/if}
+						<a href={folderHref(path)}><span aria-hidden="true">📁</span> {name}</a>
+					</li>
 				{/each}
 			</ul>
 		{/if}
@@ -92,6 +108,9 @@
 			<table>
 				<thead>
 					<tr>
+						{#if mayChange}
+							<th scope="col"><span class="visually-hidden">{t.selection}</span></th>
+						{/if}
 						<th scope="col"><span class="visually-hidden">{t.preview}</span></th>
 						<th scope="col">{t.name}</th>
 						<th scope="col" class="wide">{t.format}</th>
@@ -102,6 +121,19 @@
 				<tbody>
 					{#each data.models as model (model.id)}
 						<tr class={{ missing: model.missing }}>
+							{#if mayChange}
+								<td class="select">
+									{#if !model.missing}
+										<input
+											type="checkbox"
+											name="model"
+											value={model.id}
+											form="selection"
+											aria-label={t.select(model.name)}
+										/>
+									{/if}
+								</td>
+							{/if}
 							<td class="preview">
 								{#if model.preview}
 									<img src={model.preview} alt="" loading="lazy" width="64" height="64" />
@@ -154,6 +186,13 @@
 			</table>
 		{:else if !data.scan.running || data.scan.last}
 			<p class="empty">{t.emptyFolder}</p>
+		{/if}
+
+		{#if mayChange && (data.models.length || data.subfolders.length)}
+			<!-- Without enhance(), as it leads to another page that shows the selection -->
+			<form id="selection" method="POST" action="/organize?/choose">
+				<button>{t.organizeSelected}</button>
+			</form>
 		{/if}
 	</main>
 </div>
@@ -243,7 +282,8 @@
 	}
 
 	.subfolders a {
-		display: block;
+		flex: 1;
+		min-width: 0;
 		height: 100%;
 		padding: 0.625rem 0.75rem;
 		border: 1px solid var(--border);
@@ -252,6 +292,34 @@
 		color: inherit;
 		overflow-wrap: anywhere;
 		text-decoration: none;
+	}
+
+	.subfolders li {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	input[type='checkbox'] {
+		flex: none;
+		width: 1.5rem;
+		min-height: 1.5rem;
+		margin: 0;
+		accent-color: var(--accent);
+	}
+
+	.select {
+		width: 2.5rem;
+	}
+
+	#selection {
+		padding: 0.5rem 0;
+		background: var(--bg);
+	}
+
+	main:has(input[type='checkbox']:checked) #selection {
+		position: sticky;
+		bottom: 0;
 	}
 
 	table {

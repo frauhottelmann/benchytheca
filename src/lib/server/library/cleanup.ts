@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/index.ts';
-import { contents, models } from '../db/schema.ts';
+import { contents, models, trash } from '../db/schema.ts';
 import { findCopies } from './browse.ts';
 import { removeUnusedTags, tagsOf } from './metadata.ts';
 import { withNotes } from './notes.ts';
@@ -80,12 +80,15 @@ function sumDuplicates(db: Db): { groups: number; extra: number } {
 		.get()!;
 }
 
-const countMissing = (db: Db) =>
-	db.select({ n: count() }).from(models).where(isNotNull(models.missingSince)).get()!.n;
+/** Files in the trash have a page of their own. */
+const isMissing = and(isNotNull(models.missingSince), isNull(models.trashId));
+
+const countMissing = (db: Db) => db.select({ n: count() }).from(models).where(isMissing).get()!.n;
 
 export const countIssues = (db: Db) => ({
 	missing: countMissing(db),
-	duplicates: sumDuplicates(db).groups
+	duplicates: sumDuplicates(db).groups,
+	trash: db.select({ n: count() }).from(trash).get()!.n
 });
 
 /** Those that went missing last come first. */
@@ -95,7 +98,7 @@ export function listMissing(db: Db, requested: number): Paged<MissingModel> {
 		.select()
 		.from(models)
 		.leftJoin(contents, eq(contents.checksum, models.checksum))
-		.where(isNotNull(models.missingSince))
+		.where(isMissing)
 		.orderBy(desc(models.missingSince), asc(models.path))
 		.limit(PAGE_SIZE)
 		.offset(offset)
@@ -167,7 +170,7 @@ export function forgetMissing(db: Db, ids: number[]): void {
 		for (const id of ids) {
 			const { changes } = db
 				.delete(models)
-				.where(and(eq(models.id, id), isNotNull(models.missingSince)))
+				.where(and(eq(models.id, id), isMissing))
 				.run();
 			if (changes) unindexModel(db, id);
 		}

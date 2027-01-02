@@ -96,17 +96,38 @@ export const models = sqliteTable(
 		/** Web address the model comes from, or empty */
 		source: text('source').notNull().default(''),
 		license: text('license').notNull().default(''),
+		/** Also set for files in the trash, so that everything treats them as gone */
 		missingSince: integer('missing_since', { mode: 'timestamp_ms' }),
+		/** Set while the file is in the trash. The path then leads there. */
+		trashId: integer('trash_id').references(() => trash.id, { onDelete: 'set null' }),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' })
 			.notNull()
 			.default(sql`(unixepoch() * 1000)`)
 	},
 	(table) => [
-		uniqueIndex('models_path_unique').on(table.path),
+		// Another file may have taken the place of a missing one
+		uniqueIndex('models_present_path_unique')
+			.on(table.path)
+			.where(sql`${table.missingSince} IS NULL`),
+		index('models_path_idx').on(table.path),
+		index('models_trash_idx').on(table.trashId),
 		index('models_folder_idx').on(table.folderId),
 		index('models_checksum_idx').on(table.checksum)
 	]
 );
+
+/** Files and folders that were deleted in the app and can be restored, see trash.ts */
+export const trash = sqliteTable('trash', {
+	id: integer('id').primaryKey(),
+	kind: text('kind', { enum: ['file', 'folder'] }).notNull(),
+	/** Where it was before */
+	path: text('path').notNull(),
+	/** Name of the folder inside the trash that contains it */
+	location: text('location').notNull(),
+	/** Null when the user has been removed */
+	userId: integer('user_id').references(() => users.id, { onDelete: 'set null' }),
+	deletedAt: integer('deleted_at', { mode: 'timestamp_ms' }).notNull()
+});
 
 /** Personal notes of a user on a model. Empty ones are not stored. */
 export const notes = sqliteTable(
