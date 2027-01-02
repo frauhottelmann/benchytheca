@@ -187,7 +187,12 @@ export function setCollections(
 }
 
 /** Its models and objects sorted by title, each as it was added */
-export function entriesOf(db: Db, collectionId: number, locale: Locale, requestedPage: number) {
+export function entriesOf(
+	db: Db,
+	{ id: collectionId, userId }: Pick<Collection, 'id' | 'userId'>,
+	locale: Locale,
+	requestedPage: number
+) {
 	const inCollection = eq(collectionItems.collectionId, collectionId);
 	const { all } = db.select({ all: count() }).from(collectionItems).where(inCollection).get()!;
 	const present = db
@@ -219,7 +224,8 @@ export function entriesOf(db: Db, collectionId: number, locale: Locale, requeste
 		pages,
 		entries: loadEntries(
 			db,
-			shown.map(({ key }) => key)
+			shown.map(({ key }) => key),
+			userId
 		)
 	};
 }

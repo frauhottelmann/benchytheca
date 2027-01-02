@@ -8,6 +8,7 @@ import { contents, folders, models, objects } from '../db/schema.ts';
 import { isBelow } from './browse.ts';
 import { tagKey, tagsOf } from './metadata.ts';
 import { objectTagsOf } from './objects.ts';
+import { printedInObjects, printedOf } from './prints.ts';
 import { fold } from './search-index.ts';
 
 export const PAGE_SIZE = 60;
@@ -25,6 +26,8 @@ export interface GalleryEntry {
 	/** Each format once */
 	formats: ModelFormat[];
 	files: number;
+	/** How many of the files the user has printed */
+	printed: number;
 	preview: string | null;
 	tags: string[];
 }
@@ -67,6 +70,14 @@ export function search(db: Db, query: SearchQuery, locale: Locale, userId: numbe
 		isBelow(models.path, query.folder),
 		query.format ? eq(models.format, query.format) : undefined
 	];
+	if (query.printed) {
+		const printed = sql`(SELECT model_id FROM prints WHERE user_id = ${userId})`;
+		conditions.push(
+			query.printed === 'yes'
+				? sql`${models.id} IN ${printed}`
+				: sql`${models.id} NOT IN ${printed}`
+		);
+	}
 	if (query.collection) {
 		const items = (column: string) =>
 			sql`SELECT ${sql.raw(column)} AS id FROM collection_items
@@ -163,13 +174,13 @@ export function search(db: Db, query: SearchQuery, locale: Locale, userId: numbe
 	const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
 	const page = Math.min(query.page, pages);
 	const keys = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(({ key }) => key);
-	const filtered = query.tags.length || query.format || query.collection;
+	const filtered = query.tags.length || query.format || query.collection || query.printed;
 	const folderNames = page === 1 && !filtered ? words : [];
 	return {
 		total: rows.length,
 		page,
 		pages,
-		entries: loadEntries(db, keys),
+		entries: loadEntries(db, keys, userId),
 		folders: findFolders(db, folderNames, query.folder, locale)
 	};
 }
@@ -188,12 +199,12 @@ function rankModels(db: Db, words: string[]): Map<number, number> {
 }
 
 /** In the order of the keys. None of them may be missing. Those of objects are negative. */
-export function loadEntries(db: Db, keys: number[]): GalleryEntry[] {
+export function loadEntries(db: Db, keys: number[], userId: number): GalleryEntry[] {
 	const found = new Map<number, GalleryEntry>();
 	const modelIds = keys.filter((key) => key > 0);
-	for (const entry of loadModels(db, modelIds)) found.set(entry.id, entry);
+	for (const entry of loadModels(db, modelIds, userId)) found.set(entry.id, entry);
 	const objectIds = keys.filter((key) => key < 0).map((key) => -key);
-	for (const entry of loadObjects(db, objectIds)) found.set(-entry.id, entry);
+	for (const entry of loadObjects(db, objectIds, userId)) found.set(-entry.id, entry);
 	return keys.map((key) => found.get(key)!);
 }
 
@@ -211,8 +222,9 @@ const loadFiles = (db: Db, condition: SQL | undefined) =>
 		.all();
 
 /** Those of the models that are not missing */
-function loadModels(db: Db, ids: number[]): GalleryEntry[] {
+function loadModels(db: Db, ids: number[], userId: number): GalleryEntry[] {
 	const tagNames = tagsOf(db, ids);
+	const printed = printedOf(db, userId, ids);
 	return loadFiles(db, inArray(models.id, ids)).map((row) => ({
 		kind: 'model',
 		id: row.models.id,
@@ -220,13 +232,14 @@ function loadModels(db: Db, ids: number[]): GalleryEntry[] {
 		folder: parentOf(row.models.path),
 		formats: [row.models.format],
 		files: 1,
+		printed: Number(printed.has(row.models.id)),
 		preview: previewOf(row),
 		tags: tagNames.get(row.models.id)!
 	}));
 }
 
 /** The files of an object that are not missing, sorted by title */
-export function filesOf(db: Db, objectId: number, locale: Locale): GalleryEntry[] {
+export function filesOf(db: Db, objectId: number, locale: Locale, userId: number): GalleryEntry[] {
 	const ids = db
 		.select({ id: models.id })
 		.from(models)
@@ -235,12 +248,14 @@ export function filesOf(db: Db, objectId: number, locale: Locale): GalleryEntry[
 	const collator = new Intl.Collator(locale, { numeric: true });
 	return loadModels(
 		db,
-		ids.map(({ id }) => id)
+		ids.map(({ id }) => id),
+		userId
 	).sort((a, b) => collator.compare(a.title, b.title));
 }
 
-function loadObjects(db: Db, ids: number[]): GalleryEntry[] {
+function loadObjects(db: Db, ids: number[], userId: number): GalleryEntry[] {
 	const tagNames = objectTagsOf(db, ids);
+	const printed = printedInObjects(db, userId, ids);
 	const files = new Map<number, FileRow[]>(ids.map((id) => [id, []]));
 	for (const row of loadFiles(db, inArray(models.objectId, ids))) {
 		files.get(row.models.objectId!)!.push(row);
@@ -262,6 +277,7 @@ function loadObjects(db: Db, ids: number[]): GalleryEntry[] {
 				folder: null,
 				formats: [...new Set(rows.map((row) => row.models.format))].sort(),
 				files: rows.length,
+				printed: printed.get(id) ?? 0,
 				preview: rows.map(previewOf).find((preview) => preview) ?? null,
 				tags: tagNames.get(id)!
 			};

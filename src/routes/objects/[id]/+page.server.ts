@@ -28,7 +28,7 @@ function find(id: string) {
 export const load: PageServerLoad = ({ params, locals }) => {
 	const { db } = app();
 	const object = find(params.id);
-	const files = filesOf(db, object.id, locals.locale);
+	const files = filesOf(db, object.id, locals.locale, locals.user!.id);
 	const { all } = db
 		.select({ all: count() })
 		.from(models)

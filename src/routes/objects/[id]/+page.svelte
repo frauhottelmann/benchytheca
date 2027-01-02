@@ -18,6 +18,7 @@
 		form && 'rejectedCollections' in form ? form.rejectedCollections : undefined
 	);
 	const rejectedNotes = $derived(form && 'rejectedNotes' in form ? form.rejectedNotes : undefined);
+	const printed = $derived(data.files.filter((file) => file.printed).length);
 	const covers = $derived(data.files.filter(({ preview }) => preview));
 </script>
 
@@ -70,6 +71,7 @@
 	{#if data.files.length}
 		<Gallery locale={data.locale} label={t.filesOfObject} entries={data.files} />
 	{/if}
+	{#if printed}<p>{t.printedOf(printed, data.files.length)}</p>{/if}
 	{#if data.gone}<p class="muted">{t.objectFilesGone(data.gone)}</p>{/if}
 
 	{#if mayEdit}

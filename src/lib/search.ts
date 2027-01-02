@@ -15,6 +15,8 @@ export interface SearchQuery {
 	format: ModelFormat | null;
 	/** One of the user's own collections */
 	collection: number | null;
+	/** Whether the user has printed the model */
+	printed: 'yes' | 'no' | null;
 	sort: Sort;
 	page: number;
 }
@@ -40,6 +42,7 @@ export function parseSearch(params: URLSearchParams): SearchQuery {
 		tags: [...new Set(params.getAll('tag').filter(Boolean))].slice(0, 20),
 		format: FORMATS.find((name) => name === params.get('format')) ?? null,
 		collection: Number(params.get('collection')) || null,
+		printed: (['yes', 'no'] as const).find((name) => name === params.get('printed')) ?? null,
 		sort: usable.find((name) => name === sort) ?? defaultSort(text),
 		page: parsePage(params)
 	};
@@ -53,6 +56,7 @@ export function searchHref(query: Partial<SearchQuery>): string {
 	for (const tag of query.tags ?? []) params.append('tag', tag);
 	if (query.format) params.set('format', query.format);
 	if (query.collection) params.set('collection', String(query.collection));
+	if (query.printed) params.set('printed', query.printed);
 	if (query.sort && query.sort !== defaultSort(query.text ?? '')) params.set('sort', query.sort);
 	if (query.page && query.page > 1) params.set('page', String(query.page));
 	return params.size ? `/search?${params}` : '/search';

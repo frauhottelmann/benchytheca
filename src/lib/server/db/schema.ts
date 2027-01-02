@@ -220,6 +220,25 @@ export const collectionItems = sqliteTable(
 	]
 );
 
+/** Models that a user has printed. Only the last time counts. */
+export const prints = sqliteTable(
+	'prints',
+	{
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		modelId: integer('model_id')
+			.notNull()
+			.references(() => models.id, { onDelete: 'cascade' }),
+		/** A day without time and time zone, such as 2026-03-14. Null if it is not known. */
+		date: text('date')
+	},
+	(table) => [
+		primaryKey({ columns: [table.userId, table.modelId] }),
+		index('prints_model_idx').on(table.modelId)
+	]
+);
+
 export const tags = sqliteTable(
 	'tags',
 	{

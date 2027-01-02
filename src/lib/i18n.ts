@@ -68,7 +68,7 @@ const de = {
 	resetTwoFactor: 'Zweiten Faktor ausschalten',
 	removeUser: 'Benutzer entfernen',
 	removeUserConfirm: (name: string) =>
-		`${name} und alle persönlichen Notizen und Sammlungen endgültig löschen. Die Modelle bleiben.`,
+		`${name} und alle persönlichen Notizen, Sammlungen und Gedruckt-Häkchen endgültig löschen. Die Modelle bleiben.`,
 	userErrors: {
 		invalidName: 'Dieser Name ist nicht möglich. Er darf höchstens 50 Zeichen haben.',
 		nameTaken: 'Diesen Namen gibt es schon.',
@@ -221,6 +221,13 @@ const de = {
 		invalidSource: 'Die Quelle muss eine Webadresse sein.',
 		titleMissing: 'Der Titel fehlt.'
 	},
+	printed: 'Gedruckt',
+	notPrinted: 'Noch nicht gedruckt',
+	allPrinted: 'Alle',
+	printedOf: (n: number, total: number) => `${n} von ${total} gedruckt`,
+	printDate: 'Datum',
+	setDate: 'Datum übernehmen',
+	printHint: 'Das Datum kann leer bleiben. Nur du siehst das Häkchen.',
 	collection: 'Sammlung',
 	collections: 'Sammlungen',
 	allCollections: 'Alle',
@@ -412,7 +419,7 @@ const en: Messages = {
 	resetTwoFactor: 'Turn off second factor',
 	removeUser: 'Remove user',
 	removeUserConfirm: (name) =>
-		`Delete ${name} and all their personal notes and collections for good. The models stay.`,
+		`Delete ${name} and all their personal notes, collections and printed marks for good. The models stay.`,
 	userErrors: {
 		invalidName: 'This name is not possible. It can have 50 characters at most.',
 		nameTaken: 'This name is already taken.',
@@ -559,6 +566,13 @@ const en: Messages = {
 		invalidSource: 'The source must be a web address.',
 		titleMissing: 'The title is missing.'
 	},
+	printed: 'Printed',
+	notPrinted: 'Not printed yet',
+	allPrinted: 'All',
+	printedOf: (n, total) => `${n} of ${total} printed`,
+	printDate: 'Date',
+	setDate: 'Set date',
+	printHint: 'The date can be left empty. Only you can see this mark.',
 	collection: 'Collection',
 	collections: 'Collections',
 	allCollections: 'All',

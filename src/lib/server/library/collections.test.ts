@@ -52,7 +52,8 @@ afterEach(() => {
 const idOf = (path: string) => db.select().from(models).where(eq(models.path, path)).get()!.id;
 const create = (name: string, userId = 1) =>
 	createCollection(db, userId, { name, description: '' }) as number;
-const titles = (id: number) => entriesOf(db, id, 'de', 1).entries.map(({ title }) => title);
+const titles = (id: number) =>
+	entriesOf(db, { id, userId: 1 }, 'de', 1).entries.map(({ title }) => title);
 const found = (address: string, userId = 1) =>
 	search(db, parseSearch(new URLSearchParams(address)), 'de', userId)
 		.entries.map(({ title }) => title)
@@ -175,7 +176,11 @@ it('keeps the place of files in the trash and of missing files', async () => {
 	addItems(db, id, 'object', [object]);
 	const entries = findEntries(library, { models: [model, idOf('b.stl')], folders: [] });
 	await changeEach(library, entries, (entry) => trashEntry(library, entry, 1));
-	expect(entriesOf(db, id, 'de', 1)).toMatchObject({ total: 0, gone: 2, entries: [] });
+	expect(entriesOf(db, { id, userId: 1 }, 'de', 1)).toMatchObject({
+		total: 0,
+		gone: 2,
+		entries: []
+	});
 	expect(listCollections(db, 1, 'de')).toMatchObject([{ count: 0 }]);
 	const trashed = listTrash(db);
 	await changeEach(library, trashed, (entry) => restore(library, entry.id));
@@ -186,7 +191,7 @@ it('keeps the place of files in the trash and of missing files', async () => {
 	// Would be lost with the entry
 	expect(listMissing(db, 1).entries).toMatchObject([{ id: model, described: true }]);
 	forgetMissing(db, [model]);
-	expect(entriesOf(db, id, 'de', 1)).toMatchObject({ total: 1, gone: 0 });
+	expect(entriesOf(db, { id, userId: 1 }, 'de', 1)).toMatchObject({ total: 1, gone: 0 });
 });
 
 it('shows long collections in pages', () => {
@@ -197,7 +202,7 @@ it('shows long collections in pages', () => {
 		return db.insert(models).values(values).returning().get().id;
 	});
 	addItems(db, id, 'model', ids);
-	const last = entriesOf(db, id, 'de', 9);
+	const last = entriesOf(db, { id, userId: 1 }, 'de', 9);
 	expect(last).toMatchObject({ total: 70, page: 2, pages: 2 });
 	// Numbers count as such
 	expect(last.entries.map(({ title }) => title)).toEqual(
