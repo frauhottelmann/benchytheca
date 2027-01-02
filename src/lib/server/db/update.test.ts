@@ -1,11 +1,22 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	cpSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	utimesSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Auth } from '../auth.ts';
+import { ConfigError } from '../config.ts';
 import { parseSearch } from '../../search.ts';
 import { notesOf } from '../library/notes.ts';
 import { completeIndex } from '../library/search-index.ts';
@@ -58,4 +69,80 @@ it('hands the notes from before there were users to the first admin', async () =
 	expect(find('stützen vase')).toEqual([7]);
 	expect(find('b.stl')).toEqual([8]);
 	db.$client.close();
+});
+
+describe('backup before an update', () => {
+	const FOLDER = "INSERT INTO folders (id, path) VALUES (1, 'Vasen');";
+	const data = (...path: string[]) => join(dir, 'data', ...path);
+
+	function read(file: string, query: string): unknown[] {
+		const client = new Database(file, { readonly: true });
+		try {
+			return client.prepare(query).pluck().all();
+		} finally {
+			client.close();
+		}
+	}
+
+	it('keeps the database as it was, and the copy can be restored', () => {
+		oldDatabase(5, FOLDER);
+		openDb(data()).$client.close();
+
+		expect(readdirSync(data('backups'))).toEqual(['benchytheca-schema-5.db']);
+		const copy = data('backups/benchytheca-schema-5.db');
+		expect(read(copy, 'PRAGMA integrity_check')).toEqual(['ok']);
+		expect(read(copy, 'SELECT path FROM folders')).toEqual(['Vasen']);
+		expect(read(copy, 'SELECT count(*) FROM __drizzle_migrations')).toEqual([5]);
+		expect(read(copy, "SELECT name FROM sqlite_schema WHERE name = 'users'")).toEqual([]);
+
+		cpSync(copy, data('benchytheca.db'));
+		const db = openDb(data());
+		expect(db.$client.prepare('SELECT path FROM folders').pluck().all()).toEqual(['Vasen']);
+		db.$client.close();
+	});
+
+	it('includes changes that are still in the write-ahead log', () => {
+		oldDatabase(5, '');
+		const running = new Database(data('benchytheca.db'));
+		running.pragma('journal_mode = WAL');
+		running.exec(FOLDER);
+		openDb(data()).$client.close();
+		running.close();
+		expect(read(data('backups/benchytheca-schema-5.db'), 'SELECT path FROM folders')).toEqual([
+			'Vasen'
+		]);
+	});
+
+	it('is not made for a new or an unchanged database', () => {
+		openDb(data()).$client.close();
+		openDb(data()).$client.close();
+		expect(existsSync(data('backups'))).toBe(false);
+	});
+
+	it('keeps the three newest copies and all other files', () => {
+		oldDatabase(5, '');
+		mkdirSync(data('backups'));
+		const add = (name: string, day: number) => {
+			writeFileSync(data('backups', name), '');
+			utimesSync(data('backups', name), day * 86_400, day * 86_400);
+		};
+		add('my-copy.db', 1);
+		add('benchytheca-schema-9.db', 2);
+		add('benchytheca-schema-3.db', 3);
+		add('benchytheca-schema-4.db', 4);
+		openDb(data()).$client.close();
+		expect(readdirSync(data('backups')).sort()).toEqual([
+			'benchytheca-schema-3.db',
+			'benchytheca-schema-4.db',
+			'benchytheca-schema-5.db',
+			'my-copy.db'
+		]);
+	});
+
+	it('leaves the database unchanged if the copy fails', () => {
+		oldDatabase(5, FOLDER);
+		writeFileSync(data('backups'), 'not a folder');
+		expect(() => openDb(data())).toThrow(ConfigError);
+		expect(read(data('benchytheca.db'), 'SELECT count(*) FROM __drizzle_migrations')).toEqual([5]);
+	});
 });
