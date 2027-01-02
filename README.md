@@ -30,6 +30,8 @@ The image is available for Intel and AMD processors and for 64-bit ARM, for exam
 
 The app is then available at the address you set as `ORIGIN`, by default <http://localhost:3000>.
 
+If signing in fails with "Something went wrong", `ORIGIN` does not match the address in the browser. It has to be exactly the same, including `http://` or `https://` and the port, and without a `/` at the end. Run `docker compose up --detach` after changing it.
+
 To build the image from the source code instead, clone the repository and run `docker compose up --build --detach`.
 
 ### Settings
