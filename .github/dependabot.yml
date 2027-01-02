@@ -1,0 +1,41 @@
+# CI tests every pull request in all browsers and with the Docker image.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Broken or malicious releases are mostly noticed within days. Security updates do not wait.
+    cooldown:
+      default-days: 7
+    groups:
+      # The types have to fit the version
+      three:
+        patterns: ['three', '@types/three']
+      # One pull request for all small updates. New major versions get their own.
+      minor-and-patch:
+        update-types: [minor, patch]
+        # Pinned, as it converts STEP files and its license texts are shown in the app
+        exclude-patterns: ['occt-wasm']
+    ignore:
+      # Stays at the oldest Node.js version that package.json allows
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
