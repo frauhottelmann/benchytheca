@@ -49,11 +49,11 @@ folders and models can also be added in the app.
 - Open a model directly in the slicer
 - Group several files into one object
 - Collections across folders
-- Print history
+- Mark models as printed, with a date
 
 Steps 7 to 11 below describe the order. Each step can be released on its own.
 
-**Not planned:** multiple users, sharing, built-in slicing.
+**Not planned:** multiple users, sharing, built-in slicing, a detailed print history.
 
 ## Browsers
 
@@ -250,14 +250,13 @@ Copies share them, moved files keep them, and changed files get new ones.
 - It can contain models and objects from any folder, and these can be in several collections.
 - The gallery can be filtered by collection. Deleting a collection does not delete any models.
 
-## Print history
+## Printed
 
-- Each print is an entry for a model: date, result (worked or failed), printer, material,
-  settings and notes. Only the date and the result are required.
-- Printer and material are suggested from earlier entries, without a separate administration.
-- The page of an object shows the prints of all its files.
-- The gallery can be filtered by "printed" and "not printed yet" and sorted by the last print.
-- Entries are written by hand. The app does not connect to printers.
+- Every model has a "Printed" checkbox with a date. Ticking it fills in today, and the date can
+  be changed or left empty if it is not known.
+- Only the last print counts. There is no history and no details such as printer or material.
+- The gallery marks printed models and can be filtered by "printed" and "not printed yet".
+- The page of an object shows how many of its files have been printed.
 
 ## Data model
 
@@ -275,7 +274,7 @@ Planned for the next versions:
 - `objects`: title, notes, source, license, cover. `models` gets a reference to its object.
 - `object_tags`
 - `collections`, `collection_items`
-- `prints`: model, date, result, printer, material, settings, notes
+- `models`: printed, print date
 
 ## Steps
 
@@ -302,7 +301,7 @@ Steps 1 to 6 are done.
 9. **Objects:** group models, object page, gallery and search.
    Done when the gallery with 20,000 models is still as fast as before.
 10. **Collections:** create, fill, filter.
-11. **Print history:** entries, filter and sorting.
+11. **Printed:** checkbox, date, filter.
 
 ## Risks
 
