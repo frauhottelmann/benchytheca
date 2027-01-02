@@ -2,6 +2,9 @@
 	import '../app.css';
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import { browser } from '$app/env';
+	import { onMount } from 'svelte';
+	import { keepEarlyInput } from '#lib/early-input.ts';
 	import { messages } from '#lib/i18n.ts';
 	import AddressWarning from '#lib/AddressWarning.svelte';
 	import favicon from '#lib/assets/favicon.svg';
@@ -10,6 +13,8 @@
 
 	let { data, children }: LayoutProps = $props();
 	const t = $derived(messages[data.locale]);
+	// Here, because this runs before all pages start and is mounted after them
+	if (browser) onMount(keepEarlyInput());
 	const section = $derived(page.route.id?.split('/')[1]);
 	/** Lets the search offer the folder that is being looked at */
 	const folder = $derived(section === 'folders' ? page.params.path : undefined);
