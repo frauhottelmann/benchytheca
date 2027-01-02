@@ -86,12 +86,14 @@ sign-on, built-in slicing, a detailed print history.
 
 - One container, one HTTP port, no other services
 - Two mounts, each a Docker volume or a fixed folder: `/models` (models, read and write)
-  and `/data` (database and preview images)
+  and `/data` (database, its backups and preview images)
 - If `/models` is mounted read-only, the app still runs and hides upload and "New folder"
 - Configuration only through environment variables: password, public address, scan
   interval, maximum upload size
 - Runs without root, with a configurable user and group ID for the volumes
-- Database migrations run automatically at startup
+- Database migrations run automatically at startup. Before that, the app copies the database to
+  `/data/backups` and keeps the last three copies. If the copy fails, the app does not start and
+  leaves the database as it is.
 - Health check, and logs on stdout
 - A tag such as `v1.2.3` publishes the image on `ghcr.io` for amd64 and arm64, after all
   tests have passed

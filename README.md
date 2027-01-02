@@ -228,7 +228,7 @@ The next scan compares the restored database with the model folder. Files that w
 
 ### Updating
 
-Make a backup first, since an older version may not be able to read a database that a newer one has changed. Then download the new version and restart the app:
+Download the new version and restart the app:
 
 ```bash
 docker compose pull
@@ -240,7 +240,39 @@ docker compose up --detach
 
 If you build the image yourself, run `git pull` and `docker compose up --build --detach` instead.
 
+If the new version has to change the database, the app first saves a copy of it in the folder `backups` of the volume `data` and keeps the last three copies. If that fails, for example because the drive is full, the app does not start and leaves the database as it is. The reason is in the log (`docker compose logs`).
+
+These copies are on the same drive and do not contain your models or the preview images, so they do not replace the [backup](#backup) above.
+
 If your version did not have users yet, sign in as `admin` with the password you have used so far. The notes in the library belong to this user.
+
+### Going back to the previous version
+
+An older version may not be able to read a database that a newer one has changed, so it needs the copy from before the update. Everything entered in the app since then is lost, such as titles, notes and users.
+
+1. List the copies with their dates. The number in the name is the state of the database, not the version of the app:
+
+   ```bash
+   docker compose run --rm -T benchytheca ls -l /data/backups
+   ```
+
+2. Remove the container. The volume stays:
+
+   ```bash
+   docker compose down
+   ```
+
+3. Replace the database with the copy, here `benchytheca-schema-5.db`. **This deletes the current database:**
+
+   ```bash
+   docker compose run --rm -T benchytheca sh -c 'cd /data && cp backups/benchytheca-schema-5.db restored.db && rm -f benchytheca.db-wal benchytheca.db-shm && mv restored.db benchytheca.db'
+   ```
+
+4. Set `BENCHYTHECA_VERSION` in `.env` to the version you used before and start the app:
+
+   ```bash
+   docker compose up --detach
+   ```
 
 ## Development
 
