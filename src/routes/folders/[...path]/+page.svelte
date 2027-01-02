@@ -56,7 +56,7 @@
 					<a href={searchHref({ folder: data.path })}>{t.asGallery}</a>
 					<a href={zipHref(data.path)} download>{t.downloadFolder}</a>
 				{/if}
-				{#if mayChange && data.path}<a href="/organize?folder={data.id}">{t.organize}</a>{/if}
+				{#if mayEdit && data.path}<a href="/organize?folder={data.id}">{t.organize}</a>{/if}
 			</span>
 		</div>
 
@@ -87,7 +87,7 @@
 			<ul class="subfolders" aria-label={t.folders}>
 				{#each data.subfolders as { id, path, name } (path)}
 					<li>
-						{#if mayChange}
+						{#if mayEdit}
 							<input
 								type="checkbox"
 								name="folder"
@@ -108,7 +108,7 @@
 			<table>
 				<thead>
 					<tr>
-						{#if mayChange}
+						{#if mayEdit}
 							<th scope="col"><span class="visually-hidden">{t.selection}</span></th>
 						{/if}
 						<th scope="col"><span class="visually-hidden">{t.preview}</span></th>
@@ -121,7 +121,7 @@
 				<tbody>
 					{#each data.models as model (model.id)}
 						<tr class={{ missing: model.missing }}>
-							{#if mayChange}
+							{#if mayEdit}
 								<td class="select">
 									{#if !model.missing}
 										<input
@@ -147,6 +147,11 @@
 								<small class="narrow">
 									{model.format.toUpperCase()}, {formatSize(model.size, data.locale)}
 								</small>
+								{#if model.object}
+									<small>
+										{t.partOf} <a href="/objects/{model.object.id}">{model.object.title}</a>
+									</small>
+								{/if}
 								{#if model.copies.length}
 									<small>
 										{t.alsoIn}
@@ -188,7 +193,7 @@
 			<p class="empty">{t.emptyFolder}</p>
 		{/if}
 
-		{#if mayChange && (data.models.length || data.subfolders.length)}
+		{#if mayEdit && (data.models.length || data.subfolders.length)}
 			<!-- Without enhance(), as it leads to another page that shows the selection -->
 			<form id="selection" method="POST" action="/organize?/choose">
 				<button>{t.organizeSelected}</button>

@@ -54,7 +54,7 @@ it('hands the notes from before there were users to the first admin', async () =
 	expect(notesOf(db, 1, 7)).toBe('Mit Stützen');
 	expect(notesOf(db, 1, 8)).toBe('');
 	const find = (text: string) =>
-		search(db, parseSearch(new URLSearchParams({ q: text })), 'de', 1).models.map(({ id }) => id);
+		search(db, parseSearch(new URLSearchParams({ q: text })), 'de', 1).entries.map(({ id }) => id);
 	expect(find('stützen vase')).toEqual([7]);
 	expect(find('b.stl')).toEqual([8]);
 	db.$client.close();

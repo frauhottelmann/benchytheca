@@ -1,7 +1,7 @@
-import { and, asc, count, desc, eq, inArray, isNull, notExists } from 'drizzle-orm';
+import { and, asc, eq, inArray, notExists, sql } from 'drizzle-orm';
 import type { MetadataErrorCode } from '#lib/i18n.ts';
 import type { Db } from '../db/index.ts';
-import { models, modelTags, tags } from '../db/schema.ts';
+import { models, modelTags, objectTags, tags } from '../db/schema.ts';
 import { indexModel } from './search-index.ts';
 
 export interface MetadataInput {
@@ -37,12 +37,8 @@ export function parseSource(text: string): string | undefined {
 	return /^https?:$/.test(protocol) && hostname.includes('.') ? href : undefined;
 }
 
-/** Stores the metadata, or returns what is wrong with it. */
-export function saveMetadata(
-	db: Db,
-	id: number,
-	input: MetadataInput
-): MetadataErrorCode | undefined {
+/** Brings the input into the form in which it is stored, or returns what is wrong with it. */
+export function parseMetadata(input: MetadataInput) {
 	for (const [key, limit] of Object.entries(LIMITS)) {
 		if (input[key as keyof MetadataInput].length > limit) return 'tooLong';
 	}
@@ -50,23 +46,25 @@ export function saveMetadata(
 	if (names.some((name) => name.length > MAX_TAG)) return 'tagTooLong';
 	const source = parseSource(input.source);
 	if (source === undefined) return 'invalidSource';
+	return { title: clean(input.title), source, license: clean(input.license), names };
+}
 
+/** Stores the metadata, or returns what is wrong with it. */
+export function saveMetadata(
+	db: Db,
+	id: number,
+	input: MetadataInput
+): MetadataErrorCode | undefined {
+	const parsed = parseMetadata(input);
+	if (typeof parsed === 'string') return parsed;
+	const { title, source, license, names } = parsed;
 	db.transaction(() => {
 		db.update(models)
-			.set({
-				title: clean(input.title) || null,
-				source,
-				license: clean(input.license)
-			})
+			.set({ title: title || null, source, license })
 			.where(eq(models.id, id))
 			.run();
-
 		db.delete(modelTags).where(eq(modelTags.modelId, id)).run();
-		for (const name of names) {
-			const key = tagKey(name);
-			// Keeps the spelling of a tag that exists already
-			db.insert(tags).values({ name, key }).onConflictDoNothing().run();
-			const { id: tagId } = db.select().from(tags).where(eq(tags.key, key)).get()!;
+		for (const tagId of storeTags(db, names)) {
 			db.insert(modelTags).values({ modelId: id, tagId }).run();
 		}
 		removeUnusedTags(db);
@@ -75,9 +73,22 @@ export function saveMetadata(
 	return undefined;
 }
 
+/** Creates the tags that do not exist yet and returns the ids of all of them. */
+export function storeTags(db: Db, names: string[]): number[] {
+	return names.map((name) => {
+		const key = tagKey(name);
+		// Keeps the spelling of a tag that exists already
+		db.insert(tags).values({ name, key }).onConflictDoNothing().run();
+		return db.select().from(tags).where(eq(tags.key, key)).get()!.id;
+	});
+}
+
 export function removeUnusedTags(db: Db): void {
-	const uses = db.select().from(modelTags).where(eq(modelTags.tagId, tags.id));
-	db.delete(tags).where(notExists(uses)).run();
+	const byModels = db.select().from(modelTags).where(eq(modelTags.tagId, tags.id));
+	const byObjects = db.select().from(objectTags).where(eq(objectTags.tagId, tags.id));
+	db.delete(tags)
+		.where(and(notExists(byModels), notExists(byObjects)))
+		.run();
 }
 
 /** Names of the tags of each model */
@@ -94,14 +105,29 @@ export function tagsOf(db: Db, ids: number[]): Map<number, string[]> {
 	return result;
 }
 
-/** All tags of models that are not missing, the most frequent first */
+/**
+ * All tags that are in use, the most frequent first. Counted as in the gallery: an object counts
+ * once, no matter whether it has the tag itself or some of its files do.
+ */
 export function allTags(db: Db): { name: string; count: number }[] {
-	return db
-		.select({ name: tags.name, count: count() })
-		.from(tags)
-		.innerJoin(modelTags, eq(modelTags.tagId, tags.id))
-		.innerJoin(models, and(eq(models.id, modelTags.modelId), isNull(models.missingSince)))
-		.groupBy(tags.id)
-		.orderBy(desc(count()), asc(tags.key))
-		.all();
+	return db.all(
+		// Keeps SQLite from using indexes that make this much slower when most models have tags
+		sql`SELECT tags.name, sum(uses.n) AS count FROM (
+				SELECT model_tags.tag_id, count(*) AS n
+				FROM model_tags NOT INDEXED JOIN models ON models.id = model_tags.model_id
+				WHERE models.missing_since IS NULL AND +models.object_id IS NULL
+				GROUP BY model_tags.tag_id
+				UNION ALL
+				SELECT tag_id, count(*) FROM (
+					SELECT model_tags.tag_id, models.object_id
+					FROM models CROSS JOIN model_tags ON model_tags.model_id = models.id
+					WHERE models.missing_since IS NULL AND models.object_id IS NOT NULL
+					UNION
+					SELECT tag_id, object_id FROM object_tags
+					WHERE object_id IN (SELECT object_id FROM models
+						WHERE missing_since IS NULL AND object_id IS NOT NULL)
+				) GROUP BY tag_id
+			) AS uses JOIN tags ON tags.id = uses.tag_id
+			GROUP BY tags.id ORDER BY count DESC, tags.key`
+	);
 }

@@ -1,7 +1,8 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { eq } from 'drizzle-orm';
 import { folderHref, nameOf, parentOf } from '#lib/paths.ts';
 import { app } from '#lib/server/app.ts';
-import { folders } from '#lib/server/db/schema.ts';
+import { folders, objects } from '#lib/server/db/schema.ts';
 import {
 	changeEach,
 	countOthers,
@@ -10,8 +11,10 @@ import {
 	renameEntry,
 	splitName,
 	type Entry,
+	modelsIn,
 	type Failure
 } from '#lib/server/library/organize.ts';
+import { createObject, addToObject, listObjects } from '#lib/server/library/objects.ts';
 import { KEEP_DAYS, trashEntry } from '#lib/server/library/trash.ts';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -29,7 +32,8 @@ async function describe(entries: Entry[]) {
 	}
 	return {
 		entries: entries.map((entry) => ({ ...entry, ...splitName(entry.kind, nameOf(entry.path)) })),
-		others
+		others,
+		models: modelsIn(app(), entries)
 	};
 }
 
@@ -42,6 +46,8 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 			.from(folders)
 			.all()
 			.sort((a, b) => collator.compare(a.path, b.path)),
+		objects: listObjects(app().db, locals.locale),
+		writable: app().scanner.status().writable,
 		keepDays: KEEP_DAYS
 	};
 };
@@ -75,6 +81,23 @@ function leave(entries: Entry[], deleted = false): never {
 
 export const actions: Actions = {
 	choose: async ({ request }) => ({ chosen: await describe(read(await request.formData())) }),
+	group: async ({ request }) => {
+		const { db } = app();
+		const form = await request.formData();
+		const entries = read(form);
+		const { ids } = modelsIn(app(), entries);
+		if (!ids.length) error(400);
+		if (form.has('object')) {
+			const id = Number(form.get('object'));
+			if (!db.select().from(objects).where(eq(objects.id, id)).get()) error(404);
+			addToObject(db, id, ids);
+			redirect(303, `/objects/${id}`);
+		}
+		const title = String(form.get('title') ?? '');
+		const created = createObject(db, title, ids);
+		if (typeof created === 'number') redirect(303, `/objects/${created}`);
+		return fail(400, { chosen: await describe(entries), groupProblem: created, title });
+	},
 	rename: async ({ request }) => {
 		const form = await request.formData();
 		const entries = read(form);

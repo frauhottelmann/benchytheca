@@ -60,6 +60,7 @@ Admins find "Manage users" under their own name at the top of the page. The app 
 | Upload, create folders, scan, edit details      |        | yes    | yes   |
 | See missing files and duplicates, clean them up |        | yes    | yes   |
 | Rename, move, delete, restore                   |        | yes    | yes   |
+| Group files into objects                        |        | yes    | yes   |
 | Empty the trash                                 |        |        | yes   |
 | Manage users                                    |        |        | yes   |
 
@@ -87,7 +88,7 @@ Admins find "Manage users" under their own name at the top of the page. The app 
 
 ### Renaming, moving and deleting
 
-- Select files and folders in the folder view, or open "Rename, move, delete" on the page of a model or folder. Titles, tags and notes stay with the files.
+- Select files and folders in the folder view, or open "Manage" on the page of a model or folder. Titles, tags and notes stay with the files.
 - Nothing is ever overwritten. If a name is taken, the app suggests a free one. The extension of a file cannot be changed.
 - Deleted files go to the hidden folder `.benchytheca-trash` in the model folder, so they still take up space. They can be restored from the trash, together with their titles, tags and notes.
 - What has been in the trash for more than 30 days is deleted for good by the next scan. An admin can also do that earlier. To keep files longer, restore them.
@@ -107,6 +108,13 @@ Admins find "Manage users" under their own name at the top of the page. The app 
 - Preview images come from the 3MF file if it contains one. Otherwise the browser creates them, either when you open a model or for all models with "Generate previews". They are kept in the data folder.
 - Files above 100 MB are only loaded when you ask for it.
 - Colors in 3MF files are not shown.
+
+### Objects
+
+- An object groups files that belong together, such as the parts of a printer. To create one, select files or folders in the folder view and choose "Manage selected", or choose "Manage" in a folder to take all of its models.
+- The gallery and the search show an object once instead of each of its files. It is found by its own title, tags, notes and source and by those of its files. The folder view still shows every file.
+- Files are not moved, and a file can only belong to one object. An object can be downloaded as a ZIP.
+- Dissolving an object removes its own title, tags and the notes of all users on it. The files and their details are kept. An object also disappears when its last file is taken out or deleted for good.
 
 ### Opening models in a slicer
 

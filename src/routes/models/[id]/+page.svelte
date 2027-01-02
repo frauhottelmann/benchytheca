@@ -5,6 +5,7 @@
 	import { messages } from '#lib/i18n.ts';
 	import MetadataForm from '#lib/MetadataForm.svelte';
 	import ModelViewer from '#lib/ModelViewer.svelte';
+	import Notes from '#lib/Notes.svelte';
 	import { folderHref, parentOf } from '#lib/paths.ts';
 	import { atLeast } from '#lib/roles.ts';
 	import { searchHref } from '#lib/search.ts';
@@ -46,7 +47,7 @@
 				>
 					<button class="link">{t.openInSlicer}</button>
 				</form>
-				{#if mayEdit && data.writable}
+				{#if mayEdit}
 					<a href="/organize?model={model.id}">{t.organize}</a>
 				{/if}
 			</span>
@@ -82,6 +83,12 @@
 	{/if}
 
 	<dl>
+		{#if model.object}
+			<div>
+				<dt>{t.partOf.replace(':', '')}</dt>
+				<dd><a href="/objects/{model.object.id}">{model.object.title}</a></dd>
+			</div>
+		{/if}
 		{#if model.title}
 			<div>
 				<dt>{t.fileName}</dt>
@@ -124,31 +131,7 @@
 		{/if}
 	</dl>
 
-	<!-- Closes again once the changes are saved -->
-	{#key `${model.id} ${model.notes}`}
-		<section aria-label={t.notes}>
-			{#if model.notes}<p class="notes">{model.notes}</p>{/if}
-			<details open={rejectedNotes != null}>
-				<summary>{model.notes ? t.editNotes : t.addNotes}</summary>
-				<form method="POST" action="?/saveNotes" {@attach enhance()}>
-					{#if rejectedNotes != null}
-						<p class="problem" role="alert">{t.metadataErrors.tooLong}</p>
-					{/if}
-					<label>
-						{t.notes}
-						<textarea
-							name="notes"
-							rows="6"
-							maxlength="20000"
-							value={rejectedNotes ?? model.notes}
-							aria-describedby="notes-hint"></textarea>
-						<small id="notes-hint">{t.notesHint}</small>
-					</label>
-					<button class="primary">{t.save}</button>
-				</form>
-			</details>
-		</section>
-	{/key}
+	<Notes locale={data.locale} id={model.id} notes={model.notes} rejected={rejectedNotes} />
 
 	{#if mayEdit}
 		{#key JSON.stringify([model.id, model.title, model.source, model.license, model.tags])}
@@ -229,29 +212,6 @@
 		background: var(--surface);
 		color: inherit;
 		text-decoration: none;
-	}
-
-	.notes {
-		max-width: 45rem;
-		white-space: pre-wrap;
-	}
-
-	form {
-		display: grid;
-		justify-items: start;
-		gap: 1rem;
-		max-width: 40rem;
-		padding: 0.5rem 0;
-	}
-
-	label {
-		display: grid;
-		gap: 0.25rem;
-		width: 100%;
-	}
-
-	small {
-		color: var(--muted);
 	}
 
 	summary {

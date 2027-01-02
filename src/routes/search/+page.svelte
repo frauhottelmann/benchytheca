@@ -108,8 +108,8 @@
 		{#if filtered}<a href="/search">{t.resetFilters}</a>{/if}
 	</p>
 
-	{#if data.models.length}
-		<Gallery locale={data.locale} models={data.models} />
+	{#if data.entries.length}
+		<Gallery locale={data.locale} entries={data.entries} />
 	{/if}
 
 	<Pager

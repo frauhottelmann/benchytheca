@@ -2,27 +2,32 @@
 	import type { Locale } from './i18n.ts';
 	import { messages } from './i18n.ts';
 	import { folderHref } from './paths.ts';
-	import type { GalleryModel } from './server/library/search.ts';
+	import type { GalleryEntry } from './server/library/search.ts';
 
-	let { locale, models }: { locale: Locale; models: GalleryModel[] } = $props();
+	let { locale, label, entries }: { locale: Locale; label?: string; entries: GalleryEntry[] } =
+		$props();
 	const t = $derived(messages[locale]);
 </script>
 
-<ul aria-label={t.models}>
-	{#each models as model (model.id)}
+<ul aria-label={label ?? t.models}>
+	{#each entries as entry (`${entry.kind} ${entry.id}`)}
 		<li>
 			<div class="picture">
-				{#if model.preview}
-					<img src={model.preview} alt="" loading="lazy" />
+				{#if entry.preview}
+					<img src={entry.preview} alt="" loading="lazy" />
 				{:else}
-					<span aria-hidden="true">{model.format.toUpperCase()}</span>
+					<span aria-hidden="true">{entry.formats.join(', ').toUpperCase()}</span>
 				{/if}
 			</div>
 			<!-- The link covers the whole card, except for the link to the folder -->
-			<a class="title" href="/models/{model.id}">{model.title}</a>
-			<a class="folder" href={folderHref(model.folder)}>{model.folder || t.models}</a>
-			{#if model.tags.length}
-				<small>{model.tags.join(', ')}</small>
+			<a class="title" href="/{entry.kind}s/{entry.id}">{entry.title}</a>
+			{#if entry.folder === null}
+				<small>{t.object}: {t.files(entry.files)}</small>
+			{:else}
+				<a class="folder" href={folderHref(entry.folder)}>{entry.folder || t.models}</a>
+			{/if}
+			{#if entry.tags.length}
+				<small>{entry.tags.join(', ')}</small>
 			{/if}
 		</li>
 	{/each}

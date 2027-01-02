@@ -54,6 +54,18 @@ it('scans again when requested during a scan', async () => {
 	expect(db.select().from(models).all()).toHaveLength(1);
 });
 
+it('counts as running while a requested scan waits for a change', async () => {
+	mkdirSync(root);
+	await scanner.paused(async () => {
+		expect(scanner.status().running).toBe(false);
+		scanner.request();
+		expect(scanner.status().running).toBe(true);
+	});
+	expect(scanner.status().running).toBe(true);
+	await idle();
+	expect(scanner.status().last?.id).toBe(1);
+});
+
 it('shows only the branch of the tree that leads to the folder', async () => {
 	for (const path of ['a10/x', 'a2/y/z', 'b']) mkdirSync(join(root, path), { recursive: true });
 	scanner.request();

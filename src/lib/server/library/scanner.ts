@@ -10,6 +10,7 @@ import { purgeExpired } from './trash.ts';
 const KEPT_SCANS = 50;
 
 export interface ScanStatus {
+	/** Also while a requested scan waits for changes to files */
 	running: boolean;
 	/** Undefined while the folders are still being listed */
 	progress?: { done: number; total: number };
@@ -102,7 +103,7 @@ export class Scanner {
 		const last = this.db.select().from(scans).orderBy(desc(scans.id)).limit(1).get();
 		const available = last?.error !== 'rootUnreachable' && last?.error !== 'rootEmpty';
 		return {
-			running: this.current !== undefined,
+			running: this.current !== undefined || this.again,
 			progress: this.progress,
 			last,
 			writable: available && this.writable === true

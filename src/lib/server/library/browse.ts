@@ -3,7 +3,7 @@ import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 import type { Locale } from '#lib/i18n.ts';
 import { nameOf, parentOf, withAncestors } from '#lib/paths.ts';
 import type { Db } from '../db/index.ts';
-import { contents, folders, models } from '../db/schema.ts';
+import { contents, folders, models, objects } from '../db/schema.ts';
 
 export interface TreeNode {
 	id: number;
@@ -26,6 +26,8 @@ export interface ModelEntry {
 	preview: string | null;
 	/** Other places with the same content */
 	copies: string[];
+	/** The object it belongs to */
+	object: { id: number; title: string } | null;
 }
 
 export interface FolderView {
@@ -58,6 +60,7 @@ export function viewFolder(db: Db, path: string, locale: Locale): FolderView | u
 		.select()
 		.from(models)
 		.leftJoin(contents, eq(contents.checksum, models.checksum))
+		.leftJoin(objects, eq(objects.id, models.objectId))
 		.where(eq(models.folderId, folder.id))
 		.all();
 	return {
@@ -65,7 +68,7 @@ export function viewFolder(db: Db, path: string, locale: Locale): FolderView | u
 		tree: nodes.get('')!.children,
 		subfolders: nodes.get(path)!.children,
 		models: rows
-			.map(({ models: model, contents }) => ({
+			.map(({ models: model, contents, objects: object }) => ({
 				id: model.id,
 				name: nameOf(model.path),
 				title: model.title ?? nameOf(model.path),
@@ -73,7 +76,8 @@ export function viewFolder(db: Db, path: string, locale: Locale): FolderView | u
 				size: model.size,
 				missing: model.missingSince !== null,
 				preview: contents?.preview ? `/previews/${model.checksum}` : null,
-				copies: model.missingSince ? [] : findCopies(db, model.checksum, model.path)
+				copies: model.missingSince ? [] : findCopies(db, model.checksum, model.path),
+				object: object && { id: object.id, title: object.title }
 			}))
 			.sort((a, b) => collator.compare(a.title, b.title))
 	};

@@ -5,10 +5,15 @@
 
 	let { data, form }: PageProps = $props();
 	const t = $derived(messages[data.locale]);
-	const { entries, others } = $derived(form?.chosen ?? data.linked);
+	const { entries, others, models } = $derived(form?.chosen ?? data.linked);
 	const failures = $derived((form && 'failures' in form && form.failures) || []);
 	const name = $derived(form && 'name' in form ? form.name : undefined);
 	const target = $derived(form && 'target' in form ? form.target : undefined);
+	const groupProblem = $derived(form && 'groupProblem' in form ? form.groupProblem : undefined);
+	const objectTitle = $derived(
+		(form && 'title' in form && form.title) ||
+			(entries.length === 1 && entries[0].kind === 'folder' ? entries[0].base : '')
+	);
 	const nameTaken = $derived(failures.some(({ suggestion }) => suggestion));
 
 	// Folders cannot go into themselves, so these are not offered
@@ -54,50 +59,83 @@
 			{/each}
 		</ul>
 
-		{#if entries.length === 1}
-			<form method="POST" action="?/rename" {@attach enhance()}>
-				<h2>{t.rename}</h2>
-				{@render selected()}
-				<label>
-					{t.name}
-					<span class="name">
-						<input name="name" value={name ?? entries[0].base} autocomplete="off" required />
-						{entries[0].extension}
-					</span>
-				</label>
-				{#if entries[0].kind === 'file'}<small>{t.renameFileHint}</small>{/if}
-				<button>{t.rename}</button>
-			</form>
+		{#if models.ids.length}
+			<section>
+				<h2>{t.group}</h2>
+				<p>{t.groupHint(models.ids.length)}</p>
+				{#if models.objects.length}<p>{t.groupedAlready(models.objects.join(', '))}</p>{/if}
+				{#if groupProblem}<p role="alert">{t.metadataErrors[groupProblem]}</p>{/if}
+				<form method="POST" action="?/group" {@attach enhance()}>
+					{@render selected()}
+					<label>
+						{t.newObject}
+						<input name="title" value={objectTitle} autocomplete="off" maxlength="200" required />
+					</label>
+					<button>{t.createObject}</button>
+				</form>
+				{#if data.objects.length}
+					<form method="POST" action="?/group" {@attach enhance()}>
+						{@render selected()}
+						<label>
+							{t.existingObject}
+							<select name="object">
+								{#each data.objects as object (object.id)}
+									<option value={object.id}>{object.title}</option>
+								{/each}
+							</select>
+						</label>
+						<button>{t.addToObject}</button>
+					</form>
+				{/if}
+			</section>
 		{/if}
 
-		<form method="POST" action="?/move" {@attach enhance()}>
-			<h2>{t.move}</h2>
-			{@render selected()}
-			<label>
-				{t.targetFolder}
-				<select name="target">
-					{#each targets as folder (folder.id)}
-						<option value={folder.id} selected={folder.id === target}>
-							{folder.path || t.models}
-						</option>
-					{/each}
-				</select>
-			</label>
-			<div class="buttons">
-				<button>{t.move}</button>
-				{#if target && nameTaken}
-					<button name="freeName" value="1">{t.moveToFreeName}</button>
-				{/if}
-			</div>
-		</form>
+		{#if data.writable}
+			{#if entries.length === 1}
+				<form method="POST" action="?/rename" {@attach enhance()}>
+					<h2>{t.rename}</h2>
+					{@render selected()}
+					<label>
+						{t.name}
+						<span class="name">
+							<input name="name" value={name ?? entries[0].base} autocomplete="off" required />
+							{entries[0].extension}
+						</span>
+					</label>
+					{#if entries[0].kind === 'file'}<small>{t.renameFileHint}</small>{/if}
+					<button>{t.rename}</button>
+				</form>
+			{/if}
 
-		<form method="POST" action="?/delete" {@attach enhance()}>
-			<h2>{t.delete}</h2>
-			{@render selected()}
-			<p>{t.deleteHint(data.keepDays)}</p>
-			{#if others}<p><strong>{t.deleteOthers(others)}</strong></p>{/if}
-			<button class="danger">{t.toTrash}</button>
-		</form>
+			<form method="POST" action="?/move" {@attach enhance()}>
+				<h2>{t.move}</h2>
+				{@render selected()}
+				<label>
+					{t.targetFolder}
+					<select name="target">
+						{#each targets as folder (folder.id)}
+							<option value={folder.id} selected={folder.id === target}>
+								{folder.path || t.models}
+							</option>
+						{/each}
+					</select>
+				</label>
+				<div class="buttons">
+					<button>{t.move}</button>
+					{#if target && nameTaken}
+						<button name="freeName" value="1">{t.moveToFreeName}</button>
+					{/if}
+				</div>
+			</form>
+
+			<form method="POST" action="?/delete" {@attach enhance()}>
+				<h2>{t.delete}</h2>
+				{@render selected()}
+				<p>{t.deleteHint(data.keepDays)}</p>
+				{#if others}<p><strong>{t.deleteOthers(others)}</strong></p>{/if}
+				<button class="danger">{t.toTrash}</button>
+			</form>
+		{/if}
 	{:else if !failures.length}
 		<p>{t.nothingSelected}</p>
 	{/if}
@@ -140,10 +178,15 @@
 		list-style: none;
 	}
 
+	section,
 	form {
 		display: grid;
 		justify-items: start;
 		gap: 0.75rem;
+	}
+
+	section form {
+		width: 100%;
 	}
 
 	label {

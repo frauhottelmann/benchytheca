@@ -110,7 +110,7 @@ test('narrows results down by folder, format and tag', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Alle Modelle' })).toBeVisible();
 
 	await search(page, `${word} gibtsnicht`);
-	await expect(page.getByText('Keine passenden Modelle.')).toBeVisible();
+	await expect(page.getByText('Nichts Passendes gefunden.')).toBeVisible();
 });
 
 test('keeps what was entered when it cannot be saved, and suggests tags', async ({ page }) => {

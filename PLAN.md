@@ -306,6 +306,9 @@ the way through the download instead. Bambu Studio and Cura can follow if someon
   models. Notes on it are personal, as for models.
 - The gallery and the search show an object once instead of each of its files. It is found by
   its own details and by those of its files. The folder view still shows every file.
+- A filter by folder or format shows an object if one of its files fulfills all of them. Words and
+  tags may be spread over the object and its files.
+- An object disappears with its last file. Files that are missing or in the trash still count.
 - An object can be downloaded as a ZIP. Dissolving it leaves the files and their details as
   they are.
 
@@ -328,28 +331,28 @@ the way through the download instead. Bambu Studio and Cura can follow if someon
 
 - `folders`: relative path, parent folder
 - `models`: folder, relative path, format, size, modification time, checksum, title,
-  source, license, missing since, trash entry, timestamps
+  source, license, missing since, trash entry, object, timestamps
 - `contents`: checksum, dimensions, preview image
 - `tags`, `model_tags`
 - `users`: name, role, password hash, TOTP secret.
 - `recovery_codes`: user, hash. Used ones are removed.
 - `notes`: user, model, text. They have a search index of their own.
+- `objects`: title, source, license, cover. They share the search index of the models.
+- `object_tags`, `object_notes`: like those of models
 - `sessions`: user, hash of the cookie, expiry
 - `scans`: start, end, result, errors
 - `trash`: file or folder, original path, folder in the trash, user, time of deletion
 
 Planned for the next versions:
 
-- `objects`: title, source, license, cover. `models` gets a reference to its object.
-- `object_tags`
 - `collections`: user, name, description
 - `collection_items`: collection, model or object
 - `prints`: user, model, date
 
 ## Steps
 
-Steps 1 to 8 are done. Step 9 is built. OrcaSlicer 2.5.5 on Linux has loaded files through the links, but the button
-has not been tried on a real computer yet.
+Steps 1 to 10 are done. For step 9, OrcaSlicer 2.5.5 on Linux has loaded files through the links,
+but the button has not been tried on a real computer yet.
 
 1. **Skeleton:** SvelteKit, database, sign-in, Dockerfile, `compose.yaml`, CI.
    Done when `docker compose up` starts the app, sign-in works, and CI builds and starts
