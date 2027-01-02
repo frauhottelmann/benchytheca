@@ -26,6 +26,12 @@
 			{:else}
 				<a class="folder" href={folderHref(entry.folder)}>{entry.folder || t.models}</a>
 			{/if}
+			{#if entry.printed}
+				<small class="printed">
+					<span aria-hidden="true">✓</span>
+					{entry.printed === entry.files ? t.printed : t.printedOf(entry.printed, entry.files)}
+				</small>
+			{/if}
 			{#if entry.tags.length}
 				<small>{entry.tags.join(', ')}</small>
 			{/if}
@@ -106,5 +112,9 @@
 
 	small {
 		color: var(--muted);
+	}
+
+	.printed {
+		color: var(--accent);
 	}
 </style>

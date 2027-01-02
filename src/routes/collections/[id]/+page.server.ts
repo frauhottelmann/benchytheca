@@ -15,10 +15,11 @@ const find = (id: string, locals: App.Locals) =>
 	findCollection(app().db, locals.user!.id, Number(id)) ?? error(404);
 
 export const load: PageServerLoad = ({ params, locals, url }) => {
-	const { id, name, description } = find(params.id, locals);
+	const collection = find(params.id, locals);
+	const { id, name, description } = collection;
 	return {
 		collection: { id, name, description },
-		...entriesOf(app().db, id, locals.locale, parsePage(url.searchParams))
+		...entriesOf(app().db, collection, locals.locale, parsePage(url.searchParams))
 	};
 };
 

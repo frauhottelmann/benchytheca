@@ -32,6 +32,7 @@ export const ACCESS: Record<string, Role | 'public'> = {
 	'GET /search': 'viewer',
 	'GET /models/[id]': 'viewer',
 	'POST /models/[id]?/setCollections': 'viewer',
+	'POST /models/[id]?/savePrinted': 'viewer',
 	'POST /models/[id]?/saveNotes': 'viewer',
 	'POST /models/[id]?/openInSlicer': 'viewer',
 	'GET /models/[id]/file': 'viewer',

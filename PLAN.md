@@ -330,6 +330,7 @@ the way through the download instead. Bambu Studio and Cura can follow if someon
   be changed or left empty if it is not known.
 - Only the last print counts. There is no history and no details such as printer or material.
 - The gallery marks printed models and can be filtered by "printed" and "not printed yet".
+- The filters show an object if one of its files fits, so a partly printed object appears in both.
 - The page of an object shows how many of its files the user has printed.
 
 ## Data model
@@ -346,17 +347,14 @@ the way through the download instead. Bambu Studio and Cura can follow if someon
 - `object_tags`, `object_notes`: like those of models
 - `collections`: user, name, description
 - `collection_items`: collection, model or object
+- `prints`: user, model, date. The date is a day without time, or empty.
 - `sessions`: user, hash of the cookie, expiry
 - `scans`: start, end, result, errors
 - `trash`: file or folder, original path, folder in the trash, user, time of deletion
 
-Planned for the next versions:
-
-- `prints`: user, model, date
-
 ## Steps
 
-Steps 1 to 11 are done. For step 9, OrcaSlicer 2.5.5 on Linux has loaded files through the links,
+All 12 steps are done. For step 9, OrcaSlicer 2.5.5 on Linux has loaded files through the links,
 but the button has not been tried on a real computer yet.
 
 1. **Skeleton:** SvelteKit, database, sign-in, Dockerfile, `compose.yaml`, CI.

@@ -21,7 +21,8 @@
 			query.folder !== '' ||
 			query.tags.length > 0 ||
 			query.format !== null ||
-			query.collection !== null
+			query.collection !== null ||
+			query.printed !== null
 	);
 
 	const valueOf = (sort: Sort) => (sort === defaultSort(query.text) ? '' : sort);
@@ -77,6 +78,14 @@
 						</select>
 					</label>
 				{/if}
+				<label>
+					{t.printed}
+					<select name="printed" value={query.printed ?? ''} onchange={submit}>
+						<option value="">{t.allPrinted}</option>
+						<option value="yes">{t.printed}</option>
+						<option value="no">{t.notPrinted}</option>
+					</select>
+				</label>
 				<label>
 					{t.sortBy}
 					<select name="sort" value={valueOf(query.sort)} onchange={submit}>

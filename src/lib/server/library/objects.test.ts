@@ -90,12 +90,13 @@ describe('the gallery', () => {
 				folder: null,
 				formats: ['step', 'stl'],
 				files: 3,
+				printed: 0,
 				preview: null,
 				tags: []
 			},
 			expect.objectContaining({ kind: 'model', title: 'vase.3mf', folder: '', files: 1 })
 		]);
-		expect(filesOf(db, id, 'de').map(({ title }) => title)).toEqual([
+		expect(filesOf(db, id, 'de', 1).map(({ title }) => title)).toEqual([
 			'achse.stl',
 			'rahmen.step',
 			'rahmen.stl'
@@ -230,8 +231,8 @@ describe('grouping', () => {
 	it('keeps each model in one object at most', () => {
 		const first = printer();
 		const second = create('Rahmen', 'drucker/rahmen.stl', 'step/rahmen.step');
-		expect(filesOf(db, first, 'de').map(({ title }) => title)).toEqual(['achse.stl']);
-		expect(filesOf(db, second, 'de')).toHaveLength(2);
+		expect(filesOf(db, first, 'de', 1).map(({ title }) => title)).toEqual(['achse.stl']);
+		expect(filesOf(db, second, 'de', 1)).toHaveLength(2);
 		// The first one has nothing left
 		addToObject(db, second, [idOf('drucker/teile/achse.stl')]);
 		expect(allObjects().map(({ id }) => id)).toEqual([second]);
@@ -239,8 +240,8 @@ describe('grouping', () => {
 		// Only its own files can be taken out
 		const other = create('Vase', 'vase.3mf');
 		removeFromObject(db, second, [idOf('vase.3mf'), idOf('drucker/rahmen.stl'), 999]);
-		expect(filesOf(db, other, 'de')).toHaveLength(1);
-		expect(filesOf(db, second, 'de')).toHaveLength(2);
+		expect(filesOf(db, other, 'de', 1)).toHaveLength(1);
+		expect(filesOf(db, second, 'de', 1)).toHaveLength(2);
 	});
 
 	it('leaves the files alone when it is dissolved', () => {
@@ -269,7 +270,7 @@ describe('grouping', () => {
 });
 
 describe('when files change', () => {
-	const files = (id: number) => filesOf(db, id, 'de').map(({ title }) => title);
+	const files = (id: number) => filesOf(db, id, 'de', 1).map(({ title }) => title);
 	const trashFile = async (path: string) => {
 		const entries = findEntries(library, { models: [idOf(path)], folders: [] });
 		expect(await changeEach(library, entries, (entry) => trashEntry(library, entry, 1))).toEqual(

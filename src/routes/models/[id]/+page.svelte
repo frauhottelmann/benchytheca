@@ -7,6 +7,7 @@
 	import MetadataForm from '#lib/MetadataForm.svelte';
 	import ModelViewer from '#lib/ModelViewer.svelte';
 	import Notes from '#lib/Notes.svelte';
+	import Printed from '#lib/Printed.svelte';
 	import { folderHref, parentOf } from '#lib/paths.ts';
 	import { atLeast } from '#lib/roles.ts';
 	import { searchHref } from '#lib/search.ts';
@@ -135,6 +136,7 @@
 		{/if}
 	</dl>
 
+	<Printed locale={data.locale} id={model.id} print={data.print} today={data.today} />
 	<Notes locale={data.locale} id={model.id} notes={model.notes} rejected={rejectedNotes} />
 	<CollectionPicker
 		locale={data.locale}
