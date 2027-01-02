@@ -13,5 +13,9 @@ export const load: PageServerLoad = ({ url, locals }) => {
 	const unknown = query.tags
 		.filter((name) => chosen.has(tagKey(name)))
 		.map((name) => ({ name, count: 0, chosen: true }));
-	return { query, tags: [...unknown, ...known], ...search(db, query, locals.locale) };
+	return {
+		query,
+		tags: [...unknown, ...known],
+		...search(db, query, locals.locale, locals.user!.id)
+	};
 };

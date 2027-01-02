@@ -10,11 +10,56 @@ import {
 	type AnySQLiteColumn
 } from 'drizzle-orm/sqlite-core';
 
-export const sessions = sqliteTable('sessions', {
-	/** Keyed hash of the cookie token, see auth.ts. The token itself is never stored. */
-	id: text('id').primaryKey(),
-	expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull()
-});
+export const users = sqliteTable(
+	'users',
+	{
+		id: integer('id').primaryKey(),
+		name: text('name').notNull(),
+		/** The name in lower case, so that two users cannot be mixed up */
+		key: text('key').notNull(),
+		role: text('role', { enum: ['viewer', 'editor', 'admin'] }).notNull(),
+		/** See password.ts. Empty for the first admin until the app has started once. */
+		passwordHash: text('password_hash').notNull(),
+		/** The password was given out by someone else and has to be replaced */
+		mustChangePassword: integer('must_change_password', { mode: 'boolean' })
+			.notNull()
+			.default(false),
+		/** Set from the start of the setup, but only asked for once it is enabled */
+		totpSecret: text('totp_secret'),
+		totpEnabled: integer('totp_enabled', { mode: 'boolean' }).notNull().default(false),
+		/** Time step of the last code that was accepted, as each code works only once */
+		totpStep: integer('totp_step').notNull().default(0),
+		createdAt: integer('created_at', { mode: 'timestamp_ms' })
+			.notNull()
+			.default(sql`(unixepoch() * 1000)`)
+	},
+	(table) => [uniqueIndex('users_key_unique').on(table.key)]
+);
+
+/** Those that have not been used yet */
+export const recoveryCodes = sqliteTable(
+	'recovery_codes',
+	{
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		hash: text('hash').notNull()
+	},
+	(table) => [primaryKey({ columns: [table.userId, table.hash] })]
+);
+
+export const sessions = sqliteTable(
+	'sessions',
+	{
+		/** Hash of the cookie token. The token itself is never stored. */
+		id: text('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull()
+	},
+	(table) => [index('sessions_user_idx').on(table.userId)]
+);
 
 /** Folders as they are on disk. Paths are relative to the model folder, whose own path is ''. */
 export const folders = sqliteTable(
@@ -48,7 +93,6 @@ export const models = sqliteTable(
 		checksum: text('checksum').notNull(),
 		/** Null as long as the file name serves as the title */
 		title: text('title'),
-		notes: text('notes').notNull().default(''),
 		/** Web address the model comes from, or empty */
 		source: text('source').notNull().default(''),
 		license: text('license').notNull().default(''),
@@ -61,6 +105,26 @@ export const models = sqliteTable(
 		uniqueIndex('models_path_unique').on(table.path),
 		index('models_folder_idx').on(table.folderId),
 		index('models_checksum_idx').on(table.checksum)
+	]
+);
+
+/** Personal notes of a user on a model. Empty ones are not stored. */
+export const notes = sqliteTable(
+	'notes',
+	{
+		/** Also the rowid in the search index */
+		id: integer('id').primaryKey(),
+		userId: integer('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		modelId: integer('model_id')
+			.notNull()
+			.references(() => models.id, { onDelete: 'cascade' }),
+		text: text('text').notNull()
+	},
+	(table) => [
+		uniqueIndex('notes_user_model_unique').on(table.userId, table.modelId),
+		index('notes_model_idx').on(table.modelId)
 	]
 );
 

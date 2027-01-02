@@ -27,7 +27,7 @@ test('signs in, stays signed in and signs out', async ({ page }) => {
 	await expect(page).toHaveURL('/login');
 
 	await login(page, 'falsch');
-	await expect(page.getByRole('alert')).toHaveText('Das Passwort stimmt nicht.');
+	await expect(page.getByRole('alert')).toHaveText('Name oder Passwort stimmt nicht.');
 	await page.waitForLoadState('networkidle');
 
 	await login(page, password);
@@ -77,7 +77,7 @@ test('explains when the address does not match the settings', async ({ page, bas
 
 test('rejects logins sent from another site', async ({ request }) => {
 	const response = await request.post('/login', {
-		form: { password },
+		form: { name: 'admin', password },
 		headers: { origin: 'https://example.com' }
 	});
 	expect(response.status()).toBe(403);

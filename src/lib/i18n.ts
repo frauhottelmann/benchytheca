@@ -2,8 +2,81 @@ const de = {
 	signIn: 'Anmelden',
 	signOut: 'Abmelden',
 	password: 'Passwort',
-	wrongPassword: 'Das Passwort stimmt nicht.',
-	tooManyAttempts: 'Zu viele Fehlversuche. Bitte warte eine Viertelstunde.',
+	firstUser: 'Der erste Benutzer heißt „admin“.',
+	signInErrors: {
+		wrongPassword: 'Name oder Passwort stimmt nicht.',
+		wrongCode: 'Der Code stimmt nicht oder wurde schon benutzt.',
+		expired: 'Das hat zu lange gedauert. Bitte melde dich noch einmal an.',
+		tooManyAttempts: 'Zu viele Fehlversuche. Bitte warte eine Viertelstunde.'
+	},
+	code: 'Code',
+	codeHint: 'Sechs Ziffern aus deiner Authenticator-App oder ein Wiederherstellungscode',
+	backToSignIn: 'Zurück zur Anmeldung',
+	account: 'Konto',
+	role: 'Rolle',
+	roles: { viewer: 'Betrachter', editor: 'Bearbeiter', admin: 'Admin' },
+	roleHints: {
+		viewer: 'Ansehen und herunterladen',
+		editor: 'Dazu hochladen und ändern',
+		admin: 'Dazu Benutzer verwalten'
+	},
+	changePassword: 'Passwort ändern',
+	passwordChanged: 'Das Passwort ist geändert. Andere Browser wurden abgemeldet.',
+	mustChangePassword:
+		'Dein Passwort hat jemand anderes vergeben. Bitte wähle jetzt ein eigenes, das nur du kennst.',
+	currentPassword: 'Jetziges Passwort',
+	newPassword: 'Neues Passwort',
+	newPasswordHint: 'Mindestens 8 Zeichen. Länger ist besser.',
+	repeatPassword: 'Neues Passwort wiederholen',
+	accountErrors: {
+		wrongPassword: 'Das jetzige Passwort stimmt nicht.',
+		wrongCode: 'Der Code stimmt nicht. Geht die Uhr auf diesem Gerät und auf dem Server richtig?',
+		tooManyAttempts: 'Zu viele Fehlversuche. Bitte warte eine Viertelstunde.',
+		repeatedWrong: 'Die beiden neuen Passwörter sind verschieden.'
+	},
+	twoFactor: 'Zweiter Faktor',
+	twoFactorOn: 'Eingeschaltet',
+	twoFactorOff: 'Ausgeschaltet',
+	twoFactorIntro:
+		'Beim Anmelden wird dann zusätzlich ein Code aus einer Authenticator-App abgefragt, zum Beispiel aus Aegis, 2FAS oder deinem Passwortmanager.',
+	twoFactorSetUp: 'Einrichten',
+	twoFactorScan: 'Lies diesen QR-Code mit deiner Authenticator-App ein.',
+	twoFactorQrLabel: 'QR-Code für die Authenticator-App',
+	twoFactorOpenApp: 'In der App auf diesem Gerät öffnen',
+	twoFactorManual: 'Oder gib diesen Schlüssel von Hand ein:',
+	twoFactorConfirm: 'Gib zum Abschluss den Code ein, den die App jetzt anzeigt.',
+	twoFactorEnable: 'Einschalten',
+	twoFactorDisable: 'Ausschalten',
+	recoveryCodes: 'Wiederherstellungscodes',
+	recoveryCodesHint:
+		'Damit kommst du hinein, wenn du die Authenticator-App verlierst. Jeder Code gilt einmal. Bewahre sie sicher auf, sie werden nur jetzt angezeigt.',
+	recoveryCodesLeft: (n: number) =>
+		n === 1 ? 'Ein Wiederherstellungscode ist übrig.' : `${n} Wiederherstellungscodes sind übrig.`,
+	recoveryCodesRenew: 'Neue Codes erzeugen',
+	recoveryCodesRenewHint: 'Die alten gelten dann nicht mehr.',
+	users: 'Benutzer',
+	manageUsers: 'Benutzer verwalten',
+	newUser: 'Neuer Benutzer',
+	you: 'Du',
+	passwordPending: 'Noch kein eigenes Passwort',
+	firstPassword: (name: string) => `Erstes Passwort für ${name}:`,
+	firstPasswordHint:
+		'Es wird nur jetzt angezeigt. Bei der ersten Anmeldung muss es durch ein eigenes ersetzt werden.',
+	manage: (name: string) => `${name} verwalten`,
+	resetPassword: 'Passwort zurücksetzen',
+	resetPasswordHint: 'Erzeugt ein neues erstes Passwort und meldet den Benutzer überall ab.',
+	resetTwoFactor: 'Zweiten Faktor ausschalten',
+	removeUser: 'Benutzer entfernen',
+	removeUserConfirm: (name: string) =>
+		`${name} und alle persönlichen Notizen endgültig löschen. Die Modelle bleiben.`,
+	userErrors: {
+		invalidName: 'Dieser Name ist nicht möglich. Er darf höchstens 50 Zeichen haben.',
+		nameTaken: 'Diesen Namen gibt es schon.',
+		lastAdmin: 'Es muss mindestens einen Admin geben.',
+		passwordTooShort: 'Das neue Passwort muss mindestens 8 Zeichen haben.',
+		passwordTooLong: 'Das neue Passwort ist zu lang.'
+	},
+	notAllowed: 'Dafür reicht deine Rolle nicht aus.',
 	language: 'Sprache',
 	automatic: 'Automatisch',
 	models: 'Modelle',
@@ -121,6 +194,9 @@ const de = {
 	save: 'Speichern',
 	title: 'Titel',
 	notes: 'Notizen',
+	editNotes: 'Eigene Notizen ändern',
+	addNotes: 'Notizen hinzufügen',
+	notesHint: 'Nur du siehst deine Notizen.',
 	source: 'Quelle',
 	sourceHint: 'Webadresse, zum Beispiel von Printables oder MakerWorld',
 	license: 'Lizenz',
@@ -137,7 +213,7 @@ const de = {
 		n === 1 ? 'Eine Datei ist mehrfach vorhanden' : `${n} Dateien sind mehrfach vorhanden`,
 	missingFiles: 'Fehlende Dateien',
 	missingHint:
-		'Diese Dateien wurden beim letzten Einlesen nicht mehr gefunden. Tauchen sie wieder auf, auch an einem anderen Ort, sind ihre Angaben noch da. Entfernst du einen Eintrag, gehen Titel, Notizen und Tags verloren.',
+		'Diese Dateien wurden beim letzten Einlesen nicht mehr gefunden. Tauchen sie wieder auf, auch an einem anderen Ort, sind ihre Angaben noch da. Entfernst du einen Eintrag, gehen Titel, Tags und die Notizen aller Benutzer verloren.',
 	missingSince: (when: string) => `Verschwunden: ${when}`,
 	nothingMissing: 'Es fehlen keine Dateien.',
 	described: 'Mit eigenen Angaben',
@@ -164,8 +240,81 @@ const en: Messages = {
 	signIn: 'Sign in',
 	signOut: 'Sign out',
 	password: 'Password',
-	wrongPassword: 'The password is incorrect.',
-	tooManyAttempts: 'Too many failed attempts. Please wait 15 minutes.',
+	firstUser: 'The first user is called “admin”.',
+	signInErrors: {
+		wrongPassword: 'The name or password is incorrect.',
+		wrongCode: 'The code is incorrect or has been used already.',
+		expired: 'That took too long. Please sign in again.',
+		tooManyAttempts: 'Too many failed attempts. Please wait 15 minutes.'
+	},
+	code: 'Code',
+	codeHint: 'Six digits from your authenticator app, or a recovery code',
+	backToSignIn: 'Back to sign-in',
+	account: 'Account',
+	role: 'Role',
+	roles: { viewer: 'Viewer', editor: 'Editor', admin: 'Admin' },
+	roleHints: {
+		viewer: 'View and download',
+		editor: 'Also upload and edit',
+		admin: 'Also manage users'
+	},
+	changePassword: 'Change password',
+	passwordChanged: 'The password has been changed. Other browsers were signed out.',
+	mustChangePassword:
+		'Your password was given out by someone else. Please choose one now that only you know.',
+	currentPassword: 'Current password',
+	newPassword: 'New password',
+	newPasswordHint: 'At least 8 characters. Longer is better.',
+	repeatPassword: 'Repeat new password',
+	accountErrors: {
+		wrongPassword: 'The current password is incorrect.',
+		wrongCode: 'The code is incorrect. Are the clocks of this device and of the server right?',
+		tooManyAttempts: 'Too many failed attempts. Please wait 15 minutes.',
+		repeatedWrong: 'The two new passwords are different.'
+	},
+	twoFactor: 'Second factor',
+	twoFactorOn: 'Turned on',
+	twoFactorOff: 'Turned off',
+	twoFactorIntro:
+		'Signing in then also asks for a code from an authenticator app, for example Aegis, 2FAS or your password manager.',
+	twoFactorSetUp: 'Set up',
+	twoFactorScan: 'Scan this QR code with your authenticator app.',
+	twoFactorQrLabel: 'QR code for the authenticator app',
+	twoFactorOpenApp: 'Open in the app on this device',
+	twoFactorManual: 'Or enter this key by hand:',
+	twoFactorConfirm: 'To finish, enter the code that the app shows now.',
+	twoFactorEnable: 'Turn on',
+	twoFactorDisable: 'Turn off',
+	recoveryCodes: 'Recovery codes',
+	recoveryCodesHint:
+		'They let you in if you lose the authenticator app. Each code works once. Keep them in a safe place, they are only shown now.',
+	recoveryCodesLeft: (n) =>
+		n === 1 ? 'One recovery code is left.' : `${n} recovery codes are left.`,
+	recoveryCodesRenew: 'Create new codes',
+	recoveryCodesRenewHint: 'The old ones then no longer work.',
+	users: 'Users',
+	manageUsers: 'Manage users',
+	newUser: 'New user',
+	you: 'You',
+	passwordPending: 'No password of their own yet',
+	firstPassword: (name) => `First password for ${name}:`,
+	firstPasswordHint:
+		'It is only shown now. It has to be replaced when signing in for the first time.',
+	manage: (name) => `Manage ${name}`,
+	resetPassword: 'Reset password',
+	resetPasswordHint: 'Creates a new first password and signs the user out everywhere.',
+	resetTwoFactor: 'Turn off second factor',
+	removeUser: 'Remove user',
+	removeUserConfirm: (name) =>
+		`Delete ${name} and all their personal notes for good. The models stay.`,
+	userErrors: {
+		invalidName: 'This name is not possible. It can have 50 characters at most.',
+		nameTaken: 'This name is already taken.',
+		lastAdmin: 'There must be at least one admin.',
+		passwordTooShort: 'The new password must have at least 8 characters.',
+		passwordTooLong: 'The new password is too long.'
+	},
+	notAllowed: 'Your role does not allow this.',
 	language: 'Language',
 	automatic: 'Automatic',
 	models: 'Models',
@@ -278,6 +427,9 @@ const en: Messages = {
 	save: 'Save',
 	title: 'Title',
 	notes: 'Notes',
+	editNotes: 'Change my notes',
+	addNotes: 'Add notes',
+	notesHint: 'Only you can see your notes.',
 	source: 'Source',
 	sourceHint: 'Web address, for example from Printables or MakerWorld',
 	license: 'License',
@@ -293,7 +445,7 @@ const en: Messages = {
 	filesDuplicated: (n) => (n === 1 ? 'One file has copies' : `${n} files have copies`),
 	missingFiles: 'Missing files',
 	missingHint:
-		'The last scan did not find these files any more. If they turn up again, even in another place, their details are still there. If you remove an entry, its title, notes and tags are lost.',
+		'The last scan did not find these files any more. If they turn up again, even in another place, their details are still there. If you remove an entry, its title, its tags and the notes of all users are lost.',
 	missingSince: (when) => `Disappeared: ${when}`,
 	nothingMissing: 'No files are missing.',
 	described: 'With its own details',
@@ -315,6 +467,8 @@ const en: Messages = {
 export type UploadErrorCode = keyof Messages['addErrors'];
 /** Those the server reports, the others arise in the browser */
 export type AddErrorCode = Exclude<UploadErrorCode, 'connection' | 'signedOut' | 'unexpected'>;
+
+export type UserErrorCode = keyof Messages['userErrors'];
 
 export type MetadataErrorCode = keyof Messages['metadataErrors'];
 

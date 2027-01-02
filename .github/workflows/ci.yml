@@ -50,6 +50,8 @@ jobs:
       - run: printf 'PUID=%s\nPGID=%s\n' "$(id -u)" "$(id -g)" >> "$GITHUB_ENV"
       - run: docker compose up --build --detach --wait
       - run: xvfb-run npm run test:e2e
+      - name: Reset the password of the admin with the command from the README
+        run: docker compose exec -T benchytheca node reset-password.ts | grep 'New password of admin'
       - name: Back up and restore with the commands from the README
         run: |
           count() {

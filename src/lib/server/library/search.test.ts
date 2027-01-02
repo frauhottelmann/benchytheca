@@ -5,8 +5,9 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseSearch, searchHref } from '#lib/search.ts';
 import { openDb, type Db } from '../db/index.ts';
-import { models, tags } from '../db/schema.ts';
+import { models, notes, tags, users } from '../db/schema.ts';
 import { allTags, parseSource, parseTags, saveMetadata, tagsOf } from './metadata.ts';
+import { notesOf, saveNotes } from './notes.ts';
 import { scanLibrary } from './scan.ts';
 import { completeIndex } from './search-index.ts';
 import { PAGE_SIZE, search } from './search.ts';
@@ -43,24 +44,25 @@ const idOf = (path: string) =>
 const save = (path: string, values: Partial<Parameters<typeof saveMetadata>[2]>) =>
 	saveMetadata(db, idOf(path), {
 		title: '',
-		notes: '',
 		source: '',
 		license: '',
 		tags: '',
 		...values
 	});
-const run = (address: string) => search(db, parseSearch(new URLSearchParams(address)), 'de');
-const titles = (address: string) => run(address).models.map(({ title }) => title);
+const run = (address: string, userId = 1) =>
+	search(db, parseSearch(new URLSearchParams(address)), 'de', userId);
+const titles = (address: string, userId = 1) =>
+	run(address, userId).models.map(({ title }) => title);
 
 describe('search', () => {
 	it('finds parts of words, in any order and in every field', async () => {
 		await add('Büro/Kabelhalter_groß.stl', 'Büro/vase.stl', 'Küche/Haken.3mf');
 		save('Büro/vase.stl', {
 			title: 'Schöne Blumenvase',
-			notes: 'Mit 0,2 mm drucken',
 			source: 'printables.com/model/123',
 			tags: 'Deko, Geschenk'
 		});
+		saveNotes(db, 1, idOf('Büro/vase.stl'), 'Mit 0,2 mm drucken');
 		for (const text of [
 			'halter',
 			'KABEL gro',
@@ -71,7 +73,16 @@ describe('search', () => {
 		]) {
 			expect(titles(`q=${text}`), text).toEqual(['Kabelhalter_groß.stl']);
 		}
-		for (const text of ['blumen', 'VASE.stl', 'schone', 'drucken', 'printables', 'gesch deko']) {
+		for (const text of [
+			'blumen',
+			'VASE.stl',
+			'schone',
+			'drucken',
+			'printables',
+			'gesch deko',
+			'blumen drucken',
+			'0, vase'
+		]) {
 			expect(titles(`q=${text}`), text).toEqual(['Schöne Blumenvase']);
 		}
 		expect(titles('q=blumen halter')).toEqual([]);
@@ -98,10 +109,40 @@ describe('search', () => {
 	it('puts matches in the title before those in notes', async () => {
 		await add('a.stl', 'b.stl', 'c.stl');
 		save('a.stl', { title: 'Drache' });
-		save('b.stl', { notes: 'Passt zum Drachen' });
-		save('c.stl', { notes: 'Drache, Drache' });
+		saveNotes(db, 1, idOf('b.stl'), 'Passt zum Drachen');
+		saveNotes(db, 1, idOf('c.stl'), 'Drache, Drache');
 		expect(titles('q=drache')[0]).toBe('Drache');
 		expect(titles('q=drache')).toHaveLength(3);
+	});
+
+	it('keeps notes of several users apart', async () => {
+		await add('a.stl', 'b.stl');
+		db.insert(users)
+			.values({ id: 2, name: 'B', key: 'b', role: 'viewer', passwordHash: 'x' })
+			.run();
+		const [a, b] = ['a.stl', 'b.stl'].map(idOf);
+		saveNotes(db, 1, a, 'Geheimnis\r\nx1');
+		saveNotes(db, 2, b, 'Geheimnis');
+		expect(titles('q=geheim')).toEqual(['a.stl']);
+		expect(titles('q=geheim', 2)).toEqual(['b.stl']);
+		expect(titles('q=x1')).toEqual(['a.stl']);
+		expect(titles('q=x1', 2)).toEqual([]);
+		expect(notesOf(db, 1, a)).toBe('Geheimnis\nx1');
+		expect(notesOf(db, 2, a)).toBe('');
+
+		saveNotes(db, 1, a, 'Neu');
+		expect(titles('q=geheim')).toEqual([]);
+		expect(titles('q=neu')).toEqual(['a.stl']);
+		saveNotes(db, 1, a, ' ');
+		expect(titles('q=neu')).toEqual([]);
+		expect(saveNotes(db, 1, a, 'x'.repeat(20_001))).toBe(false);
+
+		// The index follows when the user is removed
+		db.delete(users)
+			.where(sql`id = 2`)
+			.run();
+		expect(db.select().from(notes).all()).toEqual([]);
+		expect(db.get(sql`SELECT count(*) AS n FROM notes_search`)).toEqual({ n: 0 });
 	});
 
 	it('searches in a folder and its subfolders and finds folders', async () => {
@@ -161,7 +202,7 @@ describe('search', () => {
 	it('adds models from before there was an index', async () => {
 		await add('a.stl', 'b.stl');
 		db.run(sql`DELETE FROM models_search`);
-		expect(titles('')).toEqual([]);
+		expect(titles('q=stl')).toEqual([]);
 		completeIndex(db);
 		completeIndex(db);
 		expect(titles('sort=name')).toEqual(['a.stl', 'b.stl']);

@@ -21,7 +21,7 @@
 
 <AddressWarning locale={data.locale} origin={data.origin} />
 
-{#if data.authenticated}
+{#if data.user}
 	<header>
 		<a class="brand" href="/">Benchytheca</a>
 		<nav aria-label={t.mainMenu}>
@@ -37,6 +37,14 @@
 				</form>
 			</search>
 		{/if}
+		<a
+			class="account"
+			href="/account"
+			aria-label="{t.account}: {data.user.name}"
+			aria-current={section === 'account' || section === 'users' ? 'page' : undefined}
+		>
+			{data.user.name}
+		</a>
 		<form class="logout" method="POST" action="/logout" {@attach enhance()}>
 			<button>{t.signOut}</button>
 		</form>
@@ -89,17 +97,21 @@
 		gap: 1rem;
 	}
 
-	nav a[aria-current] {
+	.account {
+		max-width: 10rem;
+		margin-left: auto;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	header a[aria-current] {
 		color: var(--accent);
 		font-weight: 600;
 	}
 
 	search {
-		flex: 1 1 10rem;
+		flex: 1 1 6rem;
 		max-width: 24rem;
-	}
-
-	.logout {
-		margin-left: auto;
 	}
 </style>

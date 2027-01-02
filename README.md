@@ -2,7 +2,7 @@
 
 A self-hosted library for 3D printing models. The planned features and steps are described in [PLAN.md](PLAN.md).
 
-The app scans your model folder, shows its structure, and lets you download files and folders, upload models and create folders. It shows models in 3D with their dimensions and creates preview images. You can add titles, tags, notes, sources and licenses, and search and filter by them.
+The app scans your model folder, shows its structure, and lets you download files and folders, upload models and create folders. It shows models in 3D with their dimensions and creates preview images. You can add titles, tags, notes, sources and licenses, and search and filter by them. Several users with different roles can share one library.
 
 The interface is available in English and German. It follows the browser language unless you pick one in the app, and it follows the light or dark setting of your system.
 
@@ -28,7 +28,7 @@ The image is available for Intel and AMD processors and for 64-bit ARM, for exam
    docker compose up --detach
    ```
 
-The app is then available at the address you set as `ORIGIN`, by default <http://localhost:3000>.
+The app is then available at the address you set as `ORIGIN`, by default <http://localhost:3000>. Sign in as `admin` with the password from `PASSWORD`.
 
 If signing in fails with "Something went wrong", `ORIGIN` does not match the address in the browser. It has to be exactly the same, including `http://` or `https://` and the port, and without a `/` at the end. Run `docker compose up --detach` after changing it.
 
@@ -38,7 +38,7 @@ To build the image from the source code instead, clone the repository and run `d
 
 | Variable              | Meaning                                                                                 |
 | --------------------- | --------------------------------------------------------------------------------------- |
-| `PASSWORD`            | Password for signing in. Changing it ends all existing sessions.                        |
+| `PASSWORD`            | First password of the user `admin`. It has no effect after the first start.             |
 | `MODELS_PATH`         | Folder with the models on the host                                                      |
 | `ORIGIN`              | Address in the browser, for example `http://192.168.1.10:3000`                          |
 | `SCAN_INTERVAL`       | Minutes between two scans, 15 by default. 0 scans only at startup and on demand.        |
@@ -48,6 +48,26 @@ To build the image from the source code instead, clone the repository and run `d
 | `PUID` / `PGID`       | User and group the app runs as. They need write access to the model folder for uploads. |
 
 The app keeps its database in the Docker volume `data`.
+
+### Users
+
+Admins find "Manage users" under their own name at the top of the page. The app creates a first password for each new user, which they have to replace when they sign in for the first time.
+
+|                                                 | Viewer | Editor | Admin |
+| ----------------------------------------------- | ------ | ------ | ----- |
+| View, search and download models                | yes    | yes    | yes   |
+| Keep personal notes                             | yes    | yes    | yes   |
+| Upload, create folders, scan, edit details      |        | yes    | yes   |
+| See missing files and duplicates, clean them up |        | yes    | yes   |
+| Manage users                                    |        |        | yes   |
+
+- Notes are personal and not shown to anyone else in the app. Titles, tags, sources and licenses are shared.
+- Every user can turn on a second factor in their account. Signing in then also asks for a code from an authenticator app. The clock of the server has to be right for this.
+- Someone who has lost their password or second factor can ask an admin to reset it. If the only admin is locked out, this command creates a new password and turns the second factor off. For an admin with another name, add the name at the end.
+
+  ```bash
+  docker compose exec benchytheca node reset-password.ts
+  ```
 
 ### How scanning works
 
@@ -68,7 +88,7 @@ The app keeps its database in the Docker volume `data`.
 - "All models" shows a gallery that can be searched, sorted and filtered by folder, tags and format. The search also finds parts of words, in titles, file and folder names, tags, notes and sources.
 - Titles, tags, notes, sources and licenses are kept in the database. Your files are not changed, and moved or renamed files keep them.
 
-- The folder view tells you about missing files and duplicates. You can remove entries of missing files, which also removes their title, notes and tags. The app shows duplicates but does not delete them.
+- The folder view tells you about missing files and duplicates. You can remove entries of missing files, which also removes their title, tags and the notes of all users. The app shows duplicates but does not delete them.
 
 ### 3D view and preview images
 
@@ -81,7 +101,7 @@ The app keeps its database in the Docker volume `data`.
 
 You can use any proxy. Set `ORIGIN` to the public address, for example `https://models.example.com`. Many proxies limit the size of uploads on their own, nginx for example to 1 MB (`client_max_body_size`).
 
-After ten wrong passwords, the app blocks an address for 15 minutes. Behind a proxy it only sees the address of the proxy, so the block applies to everyone. To avoid this, add the line `ADDRESS_HEADER: X-Forwarded-For` under `environment` in `compose.yaml`, but only if the app can be reached through the proxy alone.
+After ten failed attempts to sign in, the app blocks an address for 15 minutes. Behind a proxy it only sees the address of the proxy, so the block applies to everyone. To avoid this, add the line `ADDRESS_HEADER: X-Forwarded-For` under `environment` in `compose.yaml`, but only if the app can be reached through the proxy alone.
 
 ### Example with Caddy
 
@@ -108,7 +128,7 @@ After ten wrong passwords, the app blocks an address for 15 minutes. Behind a pr
 
 The app is then available at `https://models.example.com`. `ORIGIN` and `PORT` in `.env` no longer have an effect, as the app can only be reached through Caddy. The example also sets `ADDRESS_HEADER`, so wrong passwords only block the device they come from. All other commands in this README stay the same.
 
-Your library is then open to the internet and protected only by `PASSWORD`, so choose a long one.
+Your library is then open to the internet and protected only by the passwords of its users. Choose long ones and turn on the second factor.
 
 To use it only in your home network, set `DOMAIN` to a name ending in `.home.arpa` or `.internal` that your router resolves to the computer. Caddy then issues a certificate itself, which browsers warn about until you [install its root certificate](https://caddyserver.com/docs/running#local-https-with-docker) on your devices.
 
@@ -117,7 +137,7 @@ To use it only in your home network, set `DOMAIN` to a name ending in `.home.arp
 There are two things to back up. With the Caddy example, the certificates do not need a backup, as Caddy requests new ones.
 
 - **Your model folder** (`MODELS_PATH`). These are ordinary files, so include them in the backup you already have.
-- **The Docker volume `data`.** It contains the database with titles, notes, tags, sources and licenses, and the preview images.
+- **The Docker volume `data`.** It contains the preview images and the database with users, titles, notes, tags, sources and licenses. Keep the backup safe, as it also contains the secrets of second factors.
 
 Run the following commands in the folder with `compose.yaml`. The app has to be stopped briefly, as copying a database that is in use can damage the copy.
 
@@ -185,9 +205,11 @@ docker compose up --detach
 
 If you build the image yourself, run `git pull` and `docker compose up --build --detach` instead.
 
+If your version did not have users yet, sign in as `admin` with the password you have used so far. The notes in the library belong to this user.
+
 ## Development
 
-You need Node.js 22.17 or later.
+You need Node.js 22.18 or later.
 
 ```bash
 npm install

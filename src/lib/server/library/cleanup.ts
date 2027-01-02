@@ -3,6 +3,7 @@ import type { Db } from '../db/index.ts';
 import { contents, models } from '../db/schema.ts';
 import { findCopies } from './browse.ts';
 import { removeUnusedTags, tagsOf } from './metadata.ts';
+import { withNotes } from './notes.ts';
 import { unindexModel } from './search-index.ts';
 
 const PAGE_SIZE = 60;
@@ -43,10 +44,16 @@ function paging(total: number, requested: number) {
 const previewOf = (checksum: string, content: { preview: string | null } | null) =>
 	content?.preview ? `/previews/${checksum}` : null;
 
-const isDescribed = (model: typeof models.$inferSelect, tags: Map<number, string[]>) =>
-	Boolean(
-		model.title || model.notes || model.source || model.license || tags.get(model.id)!.length
-	);
+/** Tells which models have anything that was entered by hand. The notes of all users count. */
+function describedOf(db: Db, rows: (typeof models.$inferSelect)[]): Set<number> {
+	const ids = rows.map(({ id }) => id);
+	const tags = tagsOf(db, ids);
+	const described = withNotes(db, ids);
+	for (const { id, title, source, license } of rows) {
+		if (title || source || license || tags.get(id)!.length) described.add(id);
+	}
+	return described;
+}
 
 function duplicates(db: Db) {
 	const copies = count().as('copies');
@@ -93,15 +100,17 @@ export function listMissing(db: Db, requested: number): Paged<MissingModel> {
 		.limit(PAGE_SIZE)
 		.offset(offset)
 		.all();
-	const ids = rows.map((row) => row.models.id);
-	const tags = tagsOf(db, ids);
+	const described = describedOf(
+		db,
+		rows.map((row) => row.models)
+	);
 	const entries = rows.map(({ models: model, contents }) => ({
 		id: model.id,
 		title: model.title,
 		path: model.path,
 		missingSince: model.missingSince!,
 		preview: previewOf(model.checksum, contents),
-		described: isDescribed(model, tags),
+		described: described.has(model.id),
 		copies: findCopies(db, model.checksum)
 	}));
 	return { ...paged, entries };
@@ -130,8 +139,10 @@ export function listDuplicates(
 		.where(and(isNull(models.missingSince), inArray(models.checksum, checksums)))
 		.orderBy(asc(models.path))
 		.all();
-	const ids = rows.map((row) => row.models.id);
-	const tags = tagsOf(db, ids);
+	const described = describedOf(
+		db,
+		rows.map((row) => row.models)
+	);
 	const byChecksum = new Map<string, DuplicateGroup>();
 	for (const { models: model, contents } of rows) {
 		const { checksum, size, id, path } = model;
@@ -141,7 +152,7 @@ export function listDuplicates(
 			preview: previewOf(checksum, contents),
 			places: []
 		};
-		group.places.push({ id, path, described: isDescribed(model, tags) });
+		group.places.push({ id, path, described: described.has(model.id) });
 		byChecksum.set(checksum, group);
 	}
 	return { ...paged, extra, entries: checksums.map((checksum) => byChecksum.get(checksum)!) };

@@ -7,6 +7,7 @@ import { openDb, type Db } from '../db/index.ts';
 import { models, tags } from '../db/schema.ts';
 import { countIssues, forgetMissing, listDuplicates, listMissing } from './cleanup.ts';
 import { saveMetadata } from './metadata.ts';
+import { saveNotes } from './notes.ts';
 import { scanLibrary } from './scan.ts';
 
 let dir: string;
@@ -41,7 +42,7 @@ const idOf = (path: string) =>
 		.all()
 		.find((model) => model.path === path)!.id;
 const describe = (path: string, title: string, tags = '') =>
-	saveMetadata(db, idOf(path), { title, notes: '', source: '', license: '', tags });
+	saveMetadata(db, idOf(path), { title, source: '', license: '', tags });
 
 it('finds nothing in a tidy library', async () => {
 	await add({ 'a.stl': 'a', 'b.stl': 'b' });
@@ -77,7 +78,7 @@ it('lists duplicates by the space they waste', async () => {
 
 it('lists missing files, where they went and what would be lost', async () => {
 	await add({ 'a.stl': 'a', 'b.stl': 'b', 'kopie von a.stl': 'a' });
-	describe('b.stl', '', 'Deko');
+	saveNotes(db, 1, idOf('b.stl'), 'Notiz');
 	rmSync(join(root, 'a.stl'));
 	await scan();
 	db.run(sql`UPDATE models SET missing_since = missing_since - 1000`);
@@ -93,6 +94,8 @@ it('forgets only entries whose file is missing', async () => {
 	await add({ 'a.stl': 'a', 'b.stl': 'b', 'c.stl': 'c' });
 	describe('a.stl', 'A', 'weg');
 	describe('b.stl', 'B', 'bleibt');
+	saveNotes(db, 1, idOf('a.stl'), 'weg');
+	saveNotes(db, 1, idOf('b.stl'), 'bleibt');
 	const ids = ['a.stl', 'b.stl', 'c.stl'].map(idOf);
 	rmSync(join(root, 'a.stl'));
 	rmSync(join(root, 'c.stl'));
@@ -113,6 +116,7 @@ it('forgets only entries whose file is missing', async () => {
 			.map(({ name }) => name)
 	).toEqual(['bleibt']);
 	expect(db.get(sql`SELECT count(*) AS n FROM models_search`)).toEqual({ n: 2 });
+	expect(db.all(sql`SELECT text FROM notes_search`)).toEqual([{ text: 'bleibt' }]);
 
 	// Coming back, it is a new file. The one that was kept is still known.
 	writeFileSync(join(root, 'neu.stl'), 'c');

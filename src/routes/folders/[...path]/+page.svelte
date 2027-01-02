@@ -6,6 +6,7 @@
 	import { messages } from '#lib/i18n.ts';
 	import MissingPreviews from '#lib/MissingPreviews.svelte';
 	import { folderHref, nameOf, parentOf, zipHref } from '#lib/paths.ts';
+	import { atLeast } from '#lib/roles.ts';
 	import { searchHref } from '#lib/search.ts';
 	import ScanStatus from '#lib/ScanStatus.svelte';
 	import Upload from '#lib/Upload.svelte';
@@ -13,6 +14,7 @@
 
 	let { data, form }: PageProps = $props();
 	const t = $derived(messages[data.locale]);
+	const mayEdit = $derived(atLeast(data.user!.role, 'editor'));
 	const title = $derived(nameOf(data.path) || t.models);
 </script>
 
@@ -27,8 +29,8 @@
 	</nav>
 
 	<main>
-		<ScanStatus locale={data.locale} scan={data.scan} />
-		{#if data.issues.missing || data.issues.duplicates}
+		<ScanStatus locale={data.locale} mayScan={mayEdit} scan={data.scan} />
+		{#if mayEdit && (data.issues.missing || data.issues.duplicates)}
 			<p class="links">
 				{#if data.issues.missing}
 					<a href="/missing">{t.filesMissing(data.issues.missing)}</a>
@@ -53,7 +55,7 @@
 			{/if}
 		</div>
 
-		{#if data.writable}
+		{#if data.writable && mayEdit}
 			<Upload locale={data.locale} folder={data.path} />
 			{#key data.path}
 				<details open={form !== null && form !== undefined}>
@@ -84,7 +86,7 @@
 			</ul>
 		{/if}
 
-		<MissingPreviews locale={data.locale} count={data.previewsMissing} />
+		{#if mayEdit}<MissingPreviews locale={data.locale} count={data.previewsMissing} />{/if}
 
 		{#if data.models.length}
 			<table>

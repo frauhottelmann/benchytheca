@@ -1,7 +1,8 @@
 import { resolve } from 'node:path';
 
 export interface Config {
-	password: string;
+	/** Only needed until the first admin has one */
+	password: string | undefined;
 	dataDir: string;
 	modelsDir: string;
 	/** Minutes between two scans, 0 for none */
@@ -14,9 +15,6 @@ export interface Config {
 export class ConfigError extends Error {}
 
 export function readConfig(env: NodeJS.ProcessEnv, options: { requireOrigin: boolean }): Config {
-	if (!env.PASSWORD) {
-		throw new ConfigError('PASSWORD is missing. Set it to the password for signing in.');
-	}
 	// Without ORIGIN the Node adapter assumes https, which breaks forms served over plain http.
 	if (options.requireOrigin && !env.ORIGIN) {
 		throw new ConfigError(
@@ -33,7 +31,7 @@ export function readConfig(env: NodeJS.ProcessEnv, options: { requireOrigin: boo
 		throw new ConfigError('MAX_UPLOAD_SIZE must be a number of megabytes from 1 to 1000000.');
 	}
 	return {
-		password: env.PASSWORD,
+		password: env.PASSWORD || undefined,
 		dataDir: resolve(env.DATA_DIR || 'data'),
 		modelsDir: resolve(env.MODELS_DIR || 'models'),
 		scanInterval,

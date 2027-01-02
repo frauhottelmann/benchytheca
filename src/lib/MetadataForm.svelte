@@ -7,7 +7,6 @@
 		model: {
 			name: string;
 			title: string | null;
-			notes: string;
 			source: string;
 			license: string;
 			tags: string[];
@@ -16,7 +15,7 @@
 		/** What was entered before, if it could not be saved */
 		rejected?: {
 			problem: MetadataErrorCode;
-			values: { title: string; notes: string; source: string; license: string; tags: string };
+			values: { title: string; source: string; license: string; tags: string };
 		} | null;
 	}
 
@@ -101,10 +100,6 @@
 			<option value={license}></option>
 		{/each}
 	</datalist>
-	<label>
-		{t.notes}
-		<textarea name="notes" rows="6" maxlength="20000" value={values.notes}></textarea>
-	</label>
 	<button class="primary">{t.save}</button>
 </form>
 

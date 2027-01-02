@@ -33,8 +33,11 @@ export interface SearchResult {
 	folders: string[];
 }
 
-export function search(db: Db, query: SearchQuery, locale: Locale): SearchResult {
-	const words = fold(query.text).split(/\s+/).filter(Boolean);
+/** In quotation marks, so that nothing is taken as an operator */
+const quote = (word: string) => `"${word.replaceAll('"', '""')}"`;
+
+export function search(db: Db, query: SearchQuery, locale: Locale, userId: number): SearchResult {
+	const words = [...new Set(fold(query.text).split(/\s+/).filter(Boolean))];
 	const indexed = words.filter((word) => [...word].length >= MIN_INDEXED);
 	const conditions: (SQL | undefined)[] = [
 		isNull(models.missingSince),
@@ -53,35 +56,42 @@ export function search(db: Db, query: SearchQuery, locale: Locale): SearchResult
 			)
 		);
 	}
-	if (indexed.length) {
-		// In quotation marks, so that nothing is taken as an operator
-		const match = indexed.map((word) => `"${word.replaceAll('"', '""')}"`).join(' ');
-		conditions.push(sql`models_search MATCH ${match}`);
-	}
 	for (const word of words) {
-		if (indexed.includes(word)) continue;
-		const pattern = `%${word.replace(/[\\%_]/g, '\\$&')}%`;
+		let inModel, inNote;
+		if (indexed.includes(word)) {
+			inModel = sql`models_search MATCH ${quote(word)}`;
+			inNote = sql`notes_search MATCH ${quote(word)}`;
+		} else {
+			const pattern = `%${word.replace(/[\\%_]/g, '\\$&')}%`;
+			inModel = sql`(title || char(10) || path || char(10) || tags || char(10) || source)
+				LIKE ${pattern} ESCAPE '\\'`;
+			inNote = sql`notes_search.text LIKE ${pattern} ESCAPE '\\'`;
+		}
+		// Each word can be in either place, but only the user's own notes count
 		conditions.push(
-			sql`(models_search.title || char(10) || models_search.path || char(10) ||
-				models_search.tags || char(10) || models_search.notes) LIKE ${pattern} ESCAPE '\\'`
+			sql`${models.id} IN (
+				SELECT rowid FROM models_search WHERE ${inModel}
+				UNION
+				SELECT notes.model_id FROM notes_search JOIN notes ON notes.id = notes_search.rowid
+				WHERE ${inNote} AND notes.user_id = ${userId}
+			)`
 		);
 	}
 
 	const rows = db
 		.select({ id: models.id, path: models.path, title: models.title })
 		.from(models)
-		.innerJoin(sql`models_search`, sql`models_search.rowid = ${models.id}`)
 		.where(and(...conditions))
 		.orderBy(
 			...(query.sort === 'size' ? [desc(models.size)] : []),
-			// Matches in title, file name and tags count more than those in notes
-			...(query.sort === 'relevance' && indexed.length
-				? [sql`bm25(models_search, 10, 4, 6, 1)`]
-				: []),
 			desc(models.createdAt),
 			desc(models.id)
 		)
 		.all();
+	if (query.sort === 'relevance' && indexed.length) {
+		const ranks = rankModels(db, indexed);
+		rows.sort((a, b) => (ranks.get(a.id) ?? 0) - (ranks.get(b.id) ?? 0));
+	}
 	if (query.sort === 'name') {
 		const collator = new Intl.Collator(locale, { numeric: true });
 		const named = rows.map((row) => ({ row, name: row.title ?? nameOf(row.path) }));
@@ -100,6 +110,19 @@ export function search(db: Db, query: SearchQuery, locale: Locale): SearchResult
 		models: loadModels(db, ids),
 		folders: findFolders(db, folderNames, query.folder, locale)
 	};
+}
+
+/**
+ * The lower, the better. Matches in title, file name and tags count more than those in the source.
+ * Models that are only found by their notes have no rank and come last. Kept out of the search
+ * itself, where SQLite would compute it again for every model.
+ */
+function rankModels(db: Db, words: string[]): Map<number, number> {
+	const rows = db.all<{ id: number; rank: number }>(
+		sql`SELECT rowid AS id, bm25(models_search, 10, 4, 6, 1) AS rank FROM models_search
+			WHERE models_search MATCH ${words.map(quote).join(' OR ')}`
+	);
+	return new Map(rows.map(({ id, rank }) => [id, rank]));
 }
 
 /** In the order of the ids */

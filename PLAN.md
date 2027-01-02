@@ -1,8 +1,8 @@
 # Plan: Benchytheca
 
-A self-hosted library for 3D printing models, for a single user. The app scans a folder
-of STL, 3MF and STEP files mounted through Docker, including its subfolders. It shows the
-folder structure, makes everything searchable and offers a 3D view in the browser. New
+A self-hosted library for 3D printing models, for one person or a small group that shares
+it. The app scans a folder of STL, 3MF and STEP files mounted through Docker, including its
+subfolders. It shows the folder structure, makes everything searchable and offers a 3D view in the browser. New
 folders and models can also be added in the app.
 
 ## Decisions
@@ -11,8 +11,9 @@ folders and models can also be added in the app.
   app. The app shows the structure exactly as it is on disk.
 - **Every file is a model** with its own title, notes, tags and preview image. Folders are
   purely structure.
-- **The app only adds.** It creates folders and stores uploaded files, but never
-  overwrites, moves or deletes anything in the model folder.
+- **Nothing is lost by accident.** So far the app only adds: it creates folders and stores
+  uploaded files. From step 8 on it also renames, moves and deletes, but only when asked
+  to. It never overwrites a file, and deleted files go to a trash first.
 - **Metadata is kept separately.** Titles, notes, tags and preview images live in the
   app's data folder.
 - **Technology:** TypeScript with SvelteKit, SQLite through Drizzle, full-text search with
@@ -24,7 +25,7 @@ folders and models can also be added in the app.
 - **Documentation, examples and startup messages** are in English.
 - **Automatic dark mode:** The app follows the light or dark setting of the system.
 - **Deployment:** Docker is the intended way, see below.
-- **Sign-in:** one password, set through an environment variable.
+- **Sign-in:** every user has a name and password, and a second factor if they want one.
 - **Reverse proxy and HTTPS are not part of the app.** Everyone who runs it decides on
   these themselves.
 
@@ -42,10 +43,19 @@ folders and models can also be added in the app.
 - Download single files or a whole folder as a ZIP
 - Show duplicates and missing files
 
-**Later:** renaming, moving and deleting in the app, grouping several files into one
-object, print history, collections, "Open in slicer".
+## Features of the next versions
 
-**Not planned:** multiple users, sharing, built-in slicing.
+- Several users with roles, who share one library (done)
+- Rename, move and delete files and folders in the app
+- Open a model directly in the slicer
+- Group several files into one object
+- Collections across folders
+- Mark models as printed, with a date
+
+Steps 7 to 12 below describe the order. Each step can be released on its own.
+
+**Not planned:** private folders per user, links for people without an account, single
+sign-on, built-in slicing, a detailed print history.
 
 ## Browsers
 
@@ -187,18 +197,145 @@ Copies share them, moved files keep them, and changed files get new ones.
 - An entry of a missing file can be removed, including its metadata. An entry whose file
   exists cannot be removed, since the next scan would add it again.
 - Duplicates are files with the same checksum, sorted by the space their copies take up.
-  The app does not delete files.
+  The app does not delete files until step 8.
+
+## Users
+
+### Shared and personal
+
+- All users see the same folders and models. Title, tags, source, license, preview images and
+  objects are shared.
+- Notes, collections and the "Printed" mark are personal. Nobody else sees them, not even
+  admins in the app. The search only finds a user's own notes.
+
+### Roles
+
+| | Viewer | Editor | Admin |
+|---|---|---|---|
+| View, search, download, open in slicer | yes | yes | yes |
+| Own notes, collections, "Printed" | yes | yes | yes |
+| Scan, upload, create folders | | yes | yes |
+| Add preview images and dimensions found by the browser | | yes | yes |
+| See missing files and duplicates, remove entries | | yes | yes |
+| Edit details, group objects | | yes | yes |
+| Rename, move, delete, restore | | yes | yes |
+| Empty the trash, manage users | | | yes |
+
+- The server checks the role with every request, based on one list of all addresses. What is
+  not listed is refused. The interface hides what is not allowed.
+- There is always at least one admin. The last one can be neither removed nor downgraded.
+
+### Sign-in
+
+- Admins create users with a name and a role. The app creates a first password, which the user
+  replaces when signing in for the first time. There is no open registration.
+- Passwords are stored as salted hashes (scrypt). Changing a password or role ends the other
+  sessions of that user.
+- **Second factor:** every user can turn on codes from an authenticator app (TOTP) by scanning
+  a QR code, which the app draws itself. It is confirmed with a first code. Each code works once.
+- Turning it on shows ten recovery codes once, each of which replaces a code a single time.
+- Within 15 minutes, an address has 10 attempts for passwords and a user has 100, so that it is
+  hard to lock someone else out. Codes are limited to 10, as only those who know the password
+  get that far.
+- Admins can reset the password and the second factor of a user. For a locked-out admin, there
+  is a command to run in the container.
+- Removing a user removes their notes, collections and marks after a confirmation. Models stay.
+
+### Moving from one password
+
+- The database comes with the user `admin`, who gets the value of `PASSWORD` at the first start.
+  After that, `PASSWORD` has no effect. This is the same for updates and new installations.
+- The notes that exist by then become those of this admin.
+
+## Renaming, moving and deleting
+
+- Files and folders can be renamed, moved to another folder and deleted. Several files can be
+  selected at once. Everything works without drag and drop.
+- Titles, notes, tags and everything else attached to a model stay with it. Renaming changes
+  the file, the title is still edited separately.
+- The same rules as for uploads apply: an existing file is never overwritten, the app suggests
+  a free name, and no path leads outside `/models`. A moved file keeps its format, so its
+  extension cannot be changed.
+- Files are only moved by renaming them on the same drive. If a subfolder is a mount of its
+  own, the app says that it cannot move files there instead of copying them.
+- Deleting moves files to `.benchytheca-trash` in the model folder. Scans ignore it, as they
+  do all hidden folders. The trash can be viewed, restored from and emptied in the app. Files
+  are removed for good after 30 days.
+- Metadata is kept until a file is removed from the trash for good. If the original folder is
+  gone, restoring creates it again.
+- Deleting a folder also affects files that the app does not show, such as photos or G-code.
+  The app names their number before it asks for confirmation, and they go to the trash as well.
+- The list of duplicates gets a button to delete copies. The last copy cannot be deleted there.
+- The trash shows who deleted something and when.
+- With a read-only model folder, all of this is hidden, like uploads are today.
+
+## Open in slicer
+
+- A button on the model page opens the model in an installed slicer through its own link type,
+  for example `orcaslicer://`. Which slicer it is can be chosen once per browser.
+- The slicer downloads the file itself and is not signed in. The app therefore creates a link
+  with a random key that is valid for one file and a few minutes.
+- To be checked before building: which of OrcaSlicer, Bambu Studio, PrusaSlicer and Cura accept
+  files from any address, also over plain HTTP and for STEP, on Windows, macOS and Linux.
+  Some are known to only accept certain websites. Only slicers that work are offered.
+- Browsers do not report whether a slicer is installed. The download therefore always stays
+  next to the button, and on phones it is the main way.
+
+## Objects
+
+- An object groups files that belong together, such as the parts of a printer or the STL and
+  STEP version of one part. Every file remains a model of its own.
+- Objects are created by selecting models, or from all models of a folder. Files are not
+  moved, and the files of an object may be in different folders.
+- A model belongs to one object at most. For looser groups, there are collections.
+- An object has its own title, tags, source, license and a cover image taken from one of its
+  models. Notes on it are personal, as for models.
+- The gallery and the search show an object once instead of each of its files. It is found by
+  its own details and by those of its files. The folder view still shows every file.
+- An object can be downloaded as a ZIP. Dissolving it leaves the files and their details as
+  they are.
+
+## Collections
+
+- A collection is a named list with a description, for example "Gifts" or "To print". Every
+  user has their own.
+- It can contain models and objects from any folder, and these can be in several collections.
+- The gallery can be filtered by collection. Deleting a collection does not delete any models.
+
+## Printed
+
+- Every user can tick "Printed" for a model and add a date. Ticking it fills in today, and the date can
+  be changed or left empty if it is not known.
+- Only the last print counts. There is no history and no details such as printer or material.
+- The gallery marks printed models and can be filtered by "printed" and "not printed yet".
+- The page of an object shows how many of its files the user has printed.
 
 ## Data model
 
 - `folders`: relative path, parent folder
-- `models`: folder, relative path, format, size, modification time, checksum, title, notes,
+- `models`: folder, relative path, format, size, modification time, checksum, title,
   source, license, missing since, timestamps
 - `contents`: checksum, dimensions, preview image
 - `tags`, `model_tags`
+- `users`: name, role, password hash, TOTP secret.
+- `recovery_codes`: user, hash. Used ones are removed.
+- `notes`: user, model, text. They have a search index of their own.
+- `sessions`: user, hash of the cookie, expiry
 - `scans`: start, end, result, errors
 
+Planned for the next versions:
+
+- `trash`: model or folder, original path, path in the trash, user, time of deletion
+- `download_links`: key, model, expiry
+- `objects`: title, source, license, cover. `models` gets a reference to its object.
+- `object_tags`
+- `collections`: user, name, description
+- `collection_items`: collection, model or object
+- `prints`: user, model, date
+
 ## Steps
+
+Steps 1 to 7 are done.
 
 1. **Skeleton:** SvelteKit, database, sign-in, Dockerfile, `compose.yaml`, CI.
    Done when `docker compose up` starts the app, sign-in works, and CI builds and starts
@@ -212,6 +349,20 @@ Copies share them, moved files keep them, and changed files get new ones.
    and even very large real files are usable.
 5. **Finding:** gallery, tags, search, filters, editing metadata.
 6. **Polish:** mobile layout, view for missing files and duplicates, backup guide.
+7. **Users:** accounts, roles, second factor, personal notes, moving from one password.
+   First, because collections and marks belong to a user and deleting needs the roles.
+   Done when a test covers every cell of the roles table for every address of the app, and an
+   existing library keeps working after the update.
+8. **File management:** rename, move, delete, trash.
+   Done when tests cover name conflicts, paths outside `/models`, a scan running at the same
+   time and restoring, and when metadata survives every one of these actions.
+9. **Open in slicer:** first check the slicers, then build links that expire.
+   Done when a model opens in at least one slicer on a real computer, and tests show that
+   links expire and only give access to one file.
+10. **Objects:** group models, object page, gallery and search.
+    Done when the gallery with 20,000 models is still as fast as before.
+11. **Collections:** create, fill, filter.
+12. **Printed:** checkbox, date, filter.
 
 ## Risks
 
@@ -225,4 +376,10 @@ Copies share them, moved files keep them, and changed files get new ones.
   texts and the source notice (done, the app shows them under "Licenses").
 - **Write permissions in the mounted folder:** check at startup and with every scan, and
   report clearly in the log.
+- **Deleting real files:** a mistake here costs data that the app cannot bring back. Hence the
+  trash, and tests that compare the whole model folder before and after each action.
+- **Second factor:** codes depend on the time, so the clock of the server has to be right. The
+  secrets are in the database and therefore in the backup, which has to be kept safe.
+- **Slicers change their link types** or restrict them to certain websites. The download always
+  remains as the fallback.
 - **First scan of large collections:** run in the background with a progress display.
