@@ -16,6 +16,7 @@
 	const mayEdit = $derived(atLeast(data.user!.role, 'editor'));
 	const rejected = $derived(form && 'rejected' in form ? form.rejected : undefined);
 	const rejectedNotes = $derived(form && 'rejectedNotes' in form ? form.rejectedNotes : undefined);
+	const slicerLink = $derived(form && 'slicerLink' in form ? form.slicerLink : undefined);
 	const title = $derived(model.title ?? model.name);
 </script>
 
@@ -33,12 +34,31 @@
 		{#if !model.missing}
 			<span class="links">
 				<a href="/models/{model.id}/file" download>{t.download}</a>
+				<!-- Slicers only run on computers -->
+				<form
+					class="slicer"
+					method="POST"
+					action="?/openInSlicer"
+					{@attach enhance(() => async ({ result, update }) => {
+						await update({ reset: false, invalidateAll: false });
+						if (result.type === 'success') location.href = String(result.data?.slicerLink);
+					})}
+				>
+					<button class="link">{t.openInSlicer}</button>
+				</form>
 				{#if mayEdit && data.writable}
 					<a href="/organize?model={model.id}">{t.organize}</a>
 				{/if}
 			</span>
 		{/if}
 	</div>
+
+	{#if slicerLink}
+		<p role="status">
+			{t.slicerOpens}
+			<a href={slicerLink}>{t.slicerOpen}</a>
+		</p>
+	{/if}
 
 	{#if model.trashed}
 		<p class="problem">
@@ -173,7 +193,23 @@
 	.links {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: baseline;
 		gap: 0.25rem 1rem;
+	}
+
+	.link {
+		min-height: 0;
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--accent);
+		text-decoration: underline;
+	}
+
+	@media (hover: none) and (pointer: coarse) {
+		.slicer {
+			display: none;
+		}
 	}
 
 	.tags {

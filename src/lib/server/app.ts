@@ -3,12 +3,14 @@ import type { Config } from './config.ts';
 import { openDb, type Db } from './db/index.ts';
 import { completeIndex } from './library/search-index.ts';
 import { Scanner } from './library/scanner.ts';
+import { SlicerLinks } from './slicer-links.ts';
 import { prepareFirstAdmin } from './users.ts';
 
 interface Services {
 	db: Db;
 	auth: Auth;
 	scanner: Scanner;
+	slicerLinks: SlicerLinks;
 	modelsDir: string;
 	dataDir: string;
 	maxUploadSize: number;
@@ -27,6 +29,7 @@ export async function startApp(config: Config): Promise<void> {
 		db,
 		auth: new Auth(db),
 		scanner,
+		slicerLinks: new SlicerLinks(),
 		modelsDir: config.modelsDir,
 		dataDir: config.dataDir,
 		maxUploadSize: config.maxUploadSize
